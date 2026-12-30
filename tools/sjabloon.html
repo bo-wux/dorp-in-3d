@@ -1,0 +1,21 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dorp in 3D</title><style>
+*{box-sizing:border-box}body{margin:0;color:#153333;font:15px/1.45 'Segoe UI',sans-serif;background:#c5dee4}canvas{display:block;touch-action:none}
+aside,details{position:fixed;left:2vw;background:#fffef6f5;padding:16px 21px;border-radius:12px;box-shadow:0 6px 24px #172f3420;max-width:96vw}
+aside{top:3vh;width:330px}details{bottom:3vh;max-height:47vh;overflow:auto;width:530px}summary{cursor:pointer;font-size:13px;font-weight:600}small{font-weight:bold;letter-spacing:2px;color:#007869}
+h1{font-size:29px;letter-spacing:-1px;margin:2px 0 5px}p{margin:6px 0}#info{font-size:14px}button{border:none;background:#144240;color:white;padding:9px 13px;border-radius:6px;font-weight:600;cursor:pointer}button:hover{background:#087567}
+#pand{white-space:pre-line;font-size:14px;border-top:1px solid #bcc9c3;margin-top:12px;padding-top:8px;max-height:22vh;overflow:auto}pre{white-space:pre-wrap}a{color:#006450}
+@media(max-height:550px),(max-width:560px){aside,details{padding:9px 13px;width:280px}h1{font-size:20px}small,#hulp{display:none}#info,#pand{font-size:12px}}
+</style>
+<aside><small>DORP IN 3D &nbsp; / &nbsp; WERKMAQUETTE</small><h1 id="naam">Kaart laden…</h1>
+<p id="info"></p><p id="hulp">Sleep om te draaien, scroll om te zoomen. Met rechts slepen schuift de kaart.</p>
+<button id="reset">Overzicht</button> <button id="laag">Straatniveau</button> <button id="as">Assen</button>
+<div id="pand" aria-live="polite">Klik op een pand voor de BAG-code.</div></aside>
+<details><summary>Bronnen, bediening en beperkingen</summary>
+<p>Sleep of beweeg twee vingers. Klik op een pand. Op straatniveau kijk je rond door te slepen en verplaats je met WASD of de pijltjestoetsen. Vrije camera zonder botsingen. Klik op Overzicht om terug te keren.</p>
+<p>De ondergrond is vlak. Pandhoogten zijn relatief aan de onderzijde per model. De kleuren zijn illustratief. Oranje daken markeren schattingen tenzij overschreven. Zonder BGT zijn de wegen stroken van 5,6 m breed langs een NWB-as.</p>
+<p>Kaart gemaakt op @@DATUM@@. <a href="https://www.pdok.nl/">PDOK</a> · BAG Kadaster, NWB Rijkswaterstaat en waar aanwezig BGT. Geometrie waar beschikbaar uit <a href="https://docs.3dbag.nl/nl/copyright/">3DBAG</a> © 3D geoinformation group &amp; 3DGI, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Uitsnede, assen, hoogtes en triangulatie bewerkt.</p>
+<pre>@@LIC@@</pre></details>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>window.onerror=()=>document.getElementById('naam').textContent='Controleer WebGL 2 en de browserconsole';</script>
+<script>@@APP@@</script></html>

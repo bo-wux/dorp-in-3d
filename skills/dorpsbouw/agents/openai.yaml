@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dorpsbouw"
+  short_description: "Bouw huizen, tuinen en straten in verschillende dorpen"
+  default_prompt: "Gebruik $dorpsbouw voor deze straat, bekijk hoekhuizen vanuit elke zijstraat en controleer tuinen, stoepen en straatmeubilair in het spel."

@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "rocketbox-threejs": "^0.1.5",
+    "three": "^0.180.0"
+  },
+  "name": "dorp-engine",
+  "private": true,
+  "scripts": {
+    "start": "node start.mjs",
+    "build": "esbuild src/kaart.js --bundle --minify --outfile=site/game.js"
+  }
+}

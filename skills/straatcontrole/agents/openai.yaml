@@ -1,0 +1,4 @@
+interface:
+  display_name: "Straatcontrole"
+  short_description: "Controleer een straat per pand en per gevel"
+  default_prompt: "Gebruik $straatcontrole om een werklijst voor de Dorpsstraat in de demo te maken."

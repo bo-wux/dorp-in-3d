@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dorp in 3D"
+  short_description: "Bouw een Nederlandse 3D-proefkaart met open data"
+  default_prompt: "Gebruik $dorp-in-3d voor een proefvak rond Kerkstraat 1 in Mill en controleer de kaart."

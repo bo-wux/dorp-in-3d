@@ -1,0 +1,23 @@
+# Lokale kaart en spelgegevens
+/site/bouwlaag.json
+/vorige-kaart.json
+/kaart-tijdelijk.json
+/prive/
+/data/
+/werk/
+/output/
+/backups/
+/cache/
+*.sqlite*
+*.db*
+*.log
+.env*
+*.pem
+*.key
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+

@@ -1,0 +1,97 @@
+Dorp in 3D · Kaartgegevens bij import via PDOK (BAG, BGT, Rijkswaterstaat NWB).
+3DBAG © 3D geoinformation group & 3DGI https://docs.3dbag.nl/nl/copyright/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · local coordinates and triangulation.
+Three.js MIT: /three-LICENSE.txt · Rocketbox: /LICENSE-ROCKETBOX.md · /rocketbox-loader-LICENSE.txt
+Onderstaande originele projectcredits omvatten ook modellen die niet zijn meegeleverd.
+3D assets used in Schaapsdijkweg · Langenboom
+
+2020 Porsche Taycan by martin002
+https://sketchfab.com/martin002
+https://sketchfab.com/3d-models/2020-porsche-taycan-875072396ef541e3b106152e6dea6978
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The game version converts the original to metres, groups the geometric
+parts, corrects mirrored panels, adds materials, instruments, plates,
+lighting and animations for steering, suspension, wheels and the driver's door.
+The multiplayer versions (taycan-remote.glb and taycan-far.glb) also reduce
+mesh complexity and omit small interior details for other drivers.
+
+CyberPunk Character by AlekseiPresnaykov
+https://sketchfab.com/AlekseiPresnaykov
+https://sketchfab.com/3d-models/cyberpunk-character-bd161bb708a941f0b436c2e95eafc755
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The game adds a cap, adjusts the outfit colours, binds the original static
+character to a new skeleton and animates it with a combination of procedural
+poses and motion from Microsoft Rocketbox and Carnegie Mellon University.
+The name Ravi is fictional.
+
+Running motion
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+CMU Graphics Lab sequences 09_07 and 78_12, converted to BVH by Bruce Hahne
+and hosted by https://github.com/una-dinosauria/cmu-mocap
+Selected, averaged and resampled into running cycles with procedural
+foot placement and retargeting to the playable models.
+
+Somali Cat Animated ver 1.2 by DreamNoms
+https://sketchfab.com/3d-models/somali-cat-animated-ver-12-e185c3fd92b64c32b4515a32b29252fc
+Rigged Mid Poly Horse by antemeossa
+https://sketchfab.com/3d-models/rigged-mid-poly-horse-fea999c1d8d64eb4a9c2bb1fac1e7d83
+Both licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The game adjusts scale, colour, animation timing, poses and movement paths.
+The cat's display base is hidden.
+
+Mountain Hare v1 and Hooded Crow v1 by tevy, CC0 1.0.
+https://tevy.dev/models/mountain-hare
+https://tevy.dev/models/hooded-crow
+https://creativecommons.org/publicdomain/zero/1.0/
+Animated for the game with custom flight paths and behaviour.
+Basis Universal texture transcoder by Binomial, Apache License 2.0
+https://github.com/BinomialLLC/basis_universal (see basis-LICENSE.txt)
+
+These Sketchfab assets were obtained through the Objaverse 1.0 collection by
+the Allen Institute for AI, https://huggingface.co/datasets/allenai/objaverse
+Database available under the Open Data Commons Attribution License,
+https://opendatacommons.org/licenses/by/1-0/
+Asset credit and license information follow the respective Sketchfab GLBs.
+Microsoft Rocketbox licenses are included in LICENSE-ROCKETBOX.md and
+rocketbox-loader-LICENSE.txt. No endorsement by Porsche or the artists is implied.
+
+Village traffic and parked vehicles, downloaded directly from Sketchfab.
+Each of the following models is licensed under Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+Volkswagen Golf 7 by Mona x Supercars (@Car2022)
+https://sketchfab.com/3d-models/volkswagen-golf-7-364f56c79e9a4bfbb0bfa981b9abb6a3
+
+Peugeot 208 by muha692
+https://sketchfab.com/3d-models/peugeot-208-low-poly-1acd0a4c70ea47888040f0c2cda3f408
+
+Audi A4 Avant Quattro (B6) by Mona x Supercars (@Car2022)
+https://sketchfab.com/3d-models/audi-a4-avant-quattro-b6-fa1fc52f70de481cbe1da286472c5cb3
+
+Renault Clio MK4 by Merc_TV (@szymonpasterczyk)
+https://sketchfab.com/3d-models/renault-clio-mk4-2012-2020-70a12bd8056647c7a4226f6fa7171c15
+
+Fiat 500 by Invictus.Art.00 (GLB credit simonecazzaniga)
+https://sketchfab.com/3d-models/fiat-500-60f3c33c126a49c28b1d1adb60008a58
+
+The Golf and Audi files also credit Car2022 as GT Cars: Hyperspeed.
+The Clio file credits szymonpasterczyk734. The Fiat file credits
+https://sketchfab.com/simonecazzaniga
+Modifications for this game include scaling, rebuilding materials and normals,
+body colours, Dutch-style fictional plates, animated wheels, working lights,
+collision deformation and reduced detail versions. Playable versions also
+include a hinged driver’s door cut from the mesh and extra interior trim. The Clio and Peugeot use
+adapted wheels from the Golf by Mona x Supercars. The Porsche by martin002
+also includes localised deformation and repair. No endorsement is implied.
+
+Ford Fiesta MK6 2008-2019 by Merc_TV (@szymonpasterczyk)
+https://sketchfab.com/3d-models/ford-fiesta-mk6-2008-2019-b57e5114d605433abf6c6b9f7749b473
+GLB credit DEMON_SCARY1235 (https://sketchfab.com/szymonpasterczyk734).
+Rescaled, wheels assembled, geometry simplified, materials and fictional plates
+added. The WUX wrap is based on the supplied 2024 artwork.
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/

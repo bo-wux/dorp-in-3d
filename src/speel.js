@@ -1,0 +1,247 @@
+import {maakMelding} from './melden.js'
+import * as T from 'three'
+import {drive,motoren} from '../motion.mjs'
+import {lakkleuren} from '../autobotsing.mjs'
+import {spelersauto} from './spelersauto.js'
+import {laadWagens} from './buurtauto.js'
+import {makePlayer} from './player.js'
+import {soundscape} from './sound.js'
+
+const el=id=>document.getElementById(id)
+const nieuw=()=>({turn:0,yawRate:0,speed:0,throttle:0,brakePressure:0,slip:0,lock:0})
+async function post(pad,data){
+ const r=await fetch('/'+pad,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(8000)})
+ const j=await r.json()
+ if(!r.ok)throw Error(j.error||'Verbinding gestopt ('+r.status+')')
+ return j
+}
+function binnen(r,x,z){
+ let hit=false
+ for(let j=0,k=r.length-1;j<r.length;k=j++){
+  const [a,b]=r[j],[u,v]=r[k]
+  if((b>z)!=(v>z)&&x<(u-a)*(z-b)/(v-b)+a)hit=!hit
+ }
+ return hit
+}
+export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,polygonen,zon,bounds}){
+ orbit.dispose()
+ const canvas=renderer.domElement, sound=soundscape()
+ const keys=new Set(),down=(...codes)=>Number(codes.some(c=>keys.has(c)))
+ const profiel={},namen=new Map(),onderweg=new Map()
+ let voertuig,speler,online,actief=false,lopen=false,auto=nieuw(),x,z,a,cx,cz,ca,snelheid=0,stuk=0,chat,volg=Number(location.hash.split('=')[1])
+ const start=el('start'),menu=el('kaartmenu'),hud=el('hud')
+ let nacht=false,zicht=0
+ const hemel=scene.children.find(m=>m.isHemisphereLight)
+ scene.fog=new T.FogExp2(0xc7e0e5,.0025)
+ const koplamp=new T.SpotLight(0xffefca,0,65,.56,.45,1.3)
+ scene.add(koplamp,koplamp.target)
+ el('licht').onclick=()=>{
+  nacht=!nacht;el('licht').textContent=nacht?'Dag':'Avond'
+  scene.background.set(nacht?0x213049:0xc7e0e5);scene.fog.color.copy(scene.background)
+  zon.intensity=nacht?.25:2.1;hemel.intensity=nacht?.43:1.9
+  koplamp.intensity=nacht?92:0
+ }
+ const melding=maakMelding(canvas,()=>{
+  let afstand=Infinity,straat=bron
+  for(const [u,v,a,b,n] of segmenten){
+   const t=T.MathUtils.clamp(((x-u)*(a-u)+(z-v)*(b-v))/((a-u)**2+(b-v)**2),0,1)
+   const r=Math.hypot(u+(a-u)*t-x,v+(b-v)*t-z)
+   if(r<afstand){afstand=r;straat=n}
+  }
+  return {x,z,straat,modus:online?'Multiplayer':'Solo'}
+ },()=>{keys.clear();kaart(false)})
+ el('openm').onclick=()=>kaart(menu.hidden)
+ el('stop').onclick=()=>location.href='/'
+ for(const b of document.querySelectorAll('[data-code]')){
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.code);if(b.dataset.code==='KeyF')stap()}
+  b.onlostpointercapture=()=>keys.delete(b.dataset.code)
+ }
+ const vraag=document.createElement('p');hud.append(vraag)
+ const bron=d.info.woonplaats
+ el('naam').textContent=bron
+ el('info').textContent=d.panden.length?d.panden.length+' panden · '+d.wegen.length+' wegvakken':'Vrij oefenterrein zonder kaartgegevens. Importeer een bouwlaag om je eigen buurt te spelen.'
+ if(location.search.includes('multi')){el('modus').value='multi';el('speler').value='Gast'+Math.floor(Math.random()*10000)}
+ el('modus').onchange=()=>el('privacy').hidden=el('modus').value!=='multi'
+ el('modus').onchange()
+ for(const [hex,naam] of lakkleuren)el('lak').add(new Option(naam,hex))
+ el('lak').value='#dfbf91'
+ const vakken=polygonen(d.grens)
+ const blokken=d.panden.flatMap(p=>polygonen(p.contour)).map(r=>{
+  const b=new T.Box2()
+  for(const [x,z] of r[0])b.expandByPoint(new T.Vector2(x,z))
+  return {r,b}
+ })
+ function bezet(x,z){
+  return !vakken.some(r=>binnen(r[0],x,z)&&!r.slice(1).some(q=>binnen(q,x,z)))||blokken.some(({b,r})=>x>=b.min.x&&x<=b.max.x&&z>=b.min.y&&z<=b.max.y&&binnen(r[0],x,z)&&!r.slice(1).some(q=>binnen(q,x,z)))
+ }
+ function raakt(x,z,a){
+  const s=Math.sin(a),c=Math.cos(a)
+  for(const v of [-2.25,0,2.25])for(const u of [-.9,.9])if(bezet(x+c*u+s*v,z-s*u+c*v))return true
+  return false
+ }
+ const startpunten=[]
+ for(const [x,z,u,v,n] of segmenten){
+  const a=Math.atan2(x-u,z-v),X=(x+u)/2,Z=(z+v)/2
+  if(!raakt(X,Z,a))startpunten.push([X,Z,a,n])
+ }
+ if(!segmenten.length){
+  const grid=new T.GridHelper(360,90,0x829e8c,0x92ac99);grid.position.y=-.018;scene.add(grid)
+  const baan=new T.Mesh(new T.PlaneGeometry(16,354),new T.MeshStandardMaterial({color:0x566367}))
+  baan.rotation.x=-Math.PI/2;scene.add(baan)
+  for(let n=-170;n<=170;n+=8){
+   const lijn=new T.Mesh(new T.BoxGeometry(.14,.02,3),new T.MeshBasicMaterial({color:0xfdf6e2}))
+   lijn.position.z=n;scene.add(lijn)
+  }
+  for(let j=0;j<64;j++)startpunten.push([3-(j%2)*6,-30+Math.floor(j/2)*6,0,'Oefenterrein'])
+ }
+ if(!segmenten.length)startpunten.sort((u,v)=>u[1]-v[1])
+ if(!startpunten.length)throw Error('Geen vrij startpunt gevonden. Kies een andere uitsnede.')
+ startpunten.sort((u,v)=>Math.hypot(u[0],u[1])-Math.hypot(v[0],v[1]))
+ const straten=new Map()
+ startpunten.forEach((v,j)=>{if(!straten.has(v[3]))straten.set(v[3],j)})
+ for(const [n,j] of [...straten].sort())for(const id of ['plek','bestemming'])el(id).add(new Option(n,j))
+ for(const id of ['plek','bestemming'])el(id).value='0'
+ function plaats(n){
+  ;[cx,cz,ca]=startpunten[n];x=cx;z=cz;a=ca
+  lopen=false;auto=nieuw();speler.visible(false);voertuig.openDoor?.(0);voertuig.herstel();keys.clear()
+ }
+ function mini(){
+  const m=el('mini').getContext('2d'),k=380/span
+  m.fillStyle='#193c36';m.fillRect(0,0,500,420)
+  const punt=(x,z)=>[250+(x-centrum.x)*k,210+(z-centrum.z)*k]
+  m.strokeStyle='#8ba69e';m.lineWidth=2
+  for(const [,r] of d.wegen){m.beginPath();for(const v of r)m.lineTo(...punt(...v));m.stroke()}
+  const stip=(x,z,kleur)=>{m.fillStyle=kleur;m.beginPath();m.arc(...punt(x,z),6,0,7);m.fill()}
+  stip(...startpunten[+el('bestemming').value].slice(0,2),'#ffb25d')
+  stip(x,z,'#c9ff80')
+ }
+ const klok=new T.Clock()
+ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+ resize();window.addEventListener('resize',resize)
+ camera.position.copy(centrum).add(new T.Vector3(.2,.82,.84).multiplyScalar(span));camera.lookAt(centrum)
+ renderer.render(scene,camera)
+ el('rijden').disabled=false
+ el('rijden').onclick=async()=>{
+  el('rijden').disabled=true;el('fout').textContent='Modellen laden…'
+  try{
+   const edition=el('auto').value
+   Object.assign(profiel,{edition,name:el('speler').value.trim(),paint:el('lak').value,sport:edition==='sport'})
+   if(!/^[\p{L}\p{N} ._-]{1,18}$/u.test(profiel.name))throw Error('Kies een spelnaam met 1 tot 18 letters of cijfers.')
+   if(edition!=='base'&&edition!=='sport')await laadWagens()
+   if(speler&&speler.id!==el('avatar').value){scene.remove(speler.root,speler.blob);speler=null}
+   speler??=await makePlayer(scene,()=>0,sound.step,el('avatar').value)
+   voertuig=await spelersauto(scene,profiel)
+   if(el('modus').value==='multi')online=await post('join',profiel)
+   scene.add(voertuig.car)
+   plaats((+el('plek').value+(online?.slot||0))%startpunten.length)
+   start.hidden=true;el("tip").hidden=el("touch").hidden=hud.hidden=false;actief=true;klok.start()
+   renderer.setAnimationLoop(frame)
+   if(online)uitwisselen()
+  }catch(e){el('fout').textContent=e.message;el('rijden').disabled=false;console.error(e)}
+ }
+ function kaart(open){menu.hidden=!open;keys.clear();if(open)mini()}
+ el('bestemming').onchange=mini
+ el('ga').onclick=()=>{plaats(+el('bestemming').value);kaart(false)}
+ el('terug').onclick=()=>kaart(false)
+ function stap(){
+  if(lopen){
+   if(Math.hypot(x-cx,z-cz)>4)return
+   speler.visible(false);lopen=false;voertuig.openDoor?.(0)
+  }else if(Math.abs(auto.speed)<1){
+   for(const u of [-1.9,1.9]){
+    const X=cx+u*Math.cos(ca),Z=cz-u*Math.sin(ca)
+    if(bezet(X,Z))continue
+    lopen=true;auto=nieuw();speler.spawn(x=X,z=Z,a=ca);voertuig.openDoor?.(.65);break
+   }
+  }
+ }
+ window.addEventListener('keydown',e=>{
+  if(!actief||e.repeat)return
+  const k=e.code
+  if(k==='Escape'){if(!menu.hidden)kaart(false);else location.href='/';return}
+  if(k==='KeyM'){kaart(menu.hidden);return}
+  if(!menu.hidden)return
+  keys.add(k)
+  if(k==='KeyR')plaats(+el('plek').value)
+  if(k==='KeyF')stap()
+  if(k==='Space'&&lopen)speler.jump()
+  if(k==='KeyH')sound.horn()
+  if(k==='KeyC'&&lopen)speler.crouch()
+  if(k==='KeyV'){if(lopen)speler.change();else zicht=(zicht+1)%3}
+  if(k==='Enter'&&online){keys.clear();chat=prompt('Bericht voor nabije spelers (max. 120 tekens)')?.slice(0,120)}
+ })
+ window.addEventListener('keyup',e=>keys.delete(e.code))
+ window.addEventListener('blur',()=>keys.clear())
+ canvas.onpointermove=e=>{if(lopen&&e.buttons)speler.look(e.movementX*.005,e.movementY*.005)}
+ function frame(){
+  const dt=Math.max(.001,Math.min(.06,klok.getDelta()))
+  if(el('melding').open){renderer.render(scene,camera);melding.foto();return}
+  const accel=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),steer=down('KeyA','ArrowLeft')-down('KeyD','ArrowRight')
+  if(lopen){
+   ;[x,z,snelheid,a]=speler.simulate(dt,x,z,accel,steer,down('ShiftLeft','ShiftRight')*2,(x,z,u,v)=>bezet(u,v)?[x,z]:[u,v],false,()=>({dist:Infinity}))
+   speler.camera(camera,dt,x,z,(x,z)=>bezet(x,z),false)
+  }else{
+   const oud=auto.speed
+   auto=drive(auto,{dt,accel,steer,handbrake:!!down('Space'),motor:motoren[profiel.edition]})
+   const hoek=ca+auto.yawRate*dt
+   const X=cx-Math.sin(hoek+auto.slip)*auto.speed*dt,Z=cz-Math.cos(hoek+auto.slip)*auto.speed*dt
+   if(raakt(X,Z,hoek)){if(Math.abs(oud)>3){voertuig.deuk(0,-2,Math.abs(oud));sound.tok()}auto=nieuw()}
+   else{cx=X;cz=Z;ca=hoek}
+   x=cx;z=cz;a=ca;snelheid=auto.speed
+   voertuig.update(auto.speed*dt,auto.turn,auto.brakePressure>.2,[0,0,0,0],(auto.speed-oud)/dt,auto.yawRate*auto.speed,dt,auto.lock,auto.slip,auto.yawRate)
+   voertuig.indicate(0,performance.now(),nacht)
+   const afstand=[7.7,12,-2.62][zicht]
+   camera.position.set(x+afstand*Math.sin(a),[3.35,6.8,1.31][zicht],z+afstand*Math.cos(a))
+   camera.lookAt(x-5*Math.sin(a),1,z-5*Math.cos(a))
+  }
+  voertuig.car.position.set(cx,.018,cz);voertuig.car.rotation.y=ca
+  sound(Math.abs(auto.speed),false,0,auto.lock)
+  el('snel').textContent=(lopen?speler.state:Math.round(Math.abs(auto.speed)*3.6)+' km/u')+' · '+bron+(online?' · '+(onderweg.size+1)+' online · Enter chat':'')
+  koplamp.position.set(cx-2.6*Math.sin(ca),.84,cz-2.6*Math.cos(ca))
+  koplamp.target.position.set(cx-15*Math.sin(ca),0,cz-15*Math.cos(ca))
+  renderer.render(scene,camera)
+  melding.foto()
+ }
+ async function uitwisselen(){
+  if(!online)return
+  try{
+   const state=[x,z,a,snelheid,cx,0,cz,ca,auto.turn,0,0,auto.brakePressure,lopen?0:1,0,0,0,0,0,0]
+   const actie=chat?{chat}:undefined;chat=null
+   const data=await post('move',{key:online.key,state,avatar:speler.id,stamp:performance.now(),compact:true,events:true,actie})
+   const zichtbaar=new Set()
+   for(const [id,,st,,av,naam,paint,sport,edition] of data.updates){
+    if(id===online.id)continue
+    if(volg===id){volg=0;const [px,pz]=st;plaats(startpunten.reduce((j,r,i)=>Math.hypot(r[0]-px,r[1]-pz)<Math.hypot(startpunten[j][0]-px,startpunten[j][1]-pz)?i:j,0))}
+    zichtbaar.add(id);namen.set(id,naam)
+    if(!onderweg.has(id)){
+     const r={};onderweg.set(id,r)
+     spelersauto(scene,{paint,sport,edition,remote:true},true).then(m=>{
+      if(!onderweg.has(id))return
+      r.m=m;scene.add(m.car)
+     }).catch(console.warn)
+    }
+    const r=onderweg.get(id)
+    if(r.m){
+     r.m.car.position.set(st[4],.018,st[6]);r.m.car.rotation.y=st[7]
+     r.m.update(st[3]*.07,st[8],st[11]>.2,[0,0,0,0],0,0,.07)
+    }
+    if(st[12]===0){
+     if(!r.laadt){
+      r.laadt=true
+      makePlayer(scene,()=>0,()=>{},av,false,'mid').then(m=>{r.mens=m;if(!onderweg.has(id)){scene.remove(m.root,m.blob)}}).catch(console.warn)
+     }
+     r.mens?.replay(.07,st[0],st[1],st[2],st[3],0,0,0,0)
+    }else r.mens?.visible(false)
+   }
+   for(const [id,r] of onderweg)if(!zichtbaar.has(id)){
+    if(r.m)scene.remove(r.m.car)
+    if(r.mens)scene.remove(r.mens.root,r.mens.blob)
+    onderweg.delete(id);namen.delete(id)
+   }
+   if(data.hit)auto.speed*=.3
+   for(const m of data.samen.post||[])if(m.tekst){vraag.textContent=(namen.get(m.id)||'Jij')+' · '+m.tekst;clearTimeout(stuk);stuk=setTimeout(()=>vraag.textContent='',4500)}
+   setTimeout(uitwisselen,65)
+  }catch(e){vraag.textContent=e.message+' · Druk Esc om terug te keren';online=null}
+ }
+ window.addEventListener('pagehide',()=>{if(online)navigator.sendBeacon('/leave',new Blob([JSON.stringify({key:online.key})],{type:'application/json'}))})
+}

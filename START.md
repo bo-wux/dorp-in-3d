@@ -1,0 +1,69 @@
+# Dorp in 3D · kaartloze speldistributie
+
+Werk je vanuit GitHub? Gebruik de gekloonde map als projectmap. Start eerst het spel volgens stap 1 om de lokale oefenkaart aan te maken. De stappen voor de uitgepakte zip gelden ook voor je clone.
+
+**Met AI bouwen?** Open de uitgepakte map in Codex of een andere programmeeromgeving en kopieer de [startopdracht in AI-INSTRUCTIES.md](AI-INSTRUCTIES.md). Hoofdstuk 9 bevat 15 opdrachten voor losse bouwrondes. Hoofdstuk 10 behandelt de bronnen, bestanden en tests voor auto’s en personages. [AGENTS.md](AGENTS.md) geeft de AI de projectregels. De kaartcontrole werkt met `py -3.12 -X utf8 tools/kaartcontrole.py`.
+
+Pak de zip in een nieuwe map uit. De bestaande Langenboom-installatie blijft apart. Voor deze editie is dit het startdocument. De meegeleverde gids beschrijft ook de eerdere demoversie en het oorspronkelijke spel. De voorbeelden met `demo/` en `referentie/` staan alleen in het eerdere starterspakket.
+
+## 1. Start het spel
+
+Gebruik [Node.js](https://nodejs.org/) met ingebouwde SQLite. Getest met Node 22.22.0 op Windows. Voer `node -v` uit om je versie te controleren. Er is geen npm-installatie nodig om te spelen.
+
+1. Dubbelklik op `Start.cmd` of voer `node start.mjs` uit in deze map. Laat de terminal open.
+2. Open [het spel](http://127.0.0.1:18780/) in een browser met WebGL 2. Kies een auto, lak, personage en spelmodus. Het oefenterrein wordt in de browser getekend. Er zijn geen gebouwen, wegenregisters, luchtfoto’s of hoogtemodellen meegeleverd.
+3. Open [het beheerportaal](http://127.0.0.1:18780/beheer). Bij de eerste start ontstaat `prive/beheer.txt`. Kopieer de sleutel naar het inlogveld. Elke nieuwe uitpakmap krijgt een eigen sleutel. Voor meerdere spelers op één computer open je het spel in twee tabbladen met verschillende namen en kies je telkens Multiplayer.
+4. Stop de server met Ctrl+C in de terminal. Als de poort bezet is, gebruik je in PowerShell `$env:PORT='18781'` en daarna `node start.mjs`. Gebruik de adressen uit de terminal.
+
+De server luistert standaard alleen lokaal. De map `site` bevat de publieke spelbestanden. Zet de hoofdmap niet als webroot online. Deel de oorspronkelijke schone zip. Houd `prive/` met sleutel, spelregistratie, meldingen en sessies bij jezelf. Deel evenmin een eigen broncache of de back-up van je kaart.
+
+## 2. Bouw een buurt en activeer die in het spel
+
+Voor het scannen heb je [Python 3.12](https://www.python.org/downloads/) en internet nodig. Met een bestaande bouwlaag kun je direct naar de import. Voer de volgende regels in PowerShell uit vanuit de uitgepakte map.
+
+```powershell
+py -3.12 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+& $py tools/zoek.py "Kerkstraat 1 Mill"
+& $py tools/dorpscan.py 1976 --punt 182314 410948 --straal 150 --bgt --daken --naam mill-01
+```
+
+De zoekopdracht stuurt de adresvraag naar PDOK. Vervang voor een andere plaats de zoektekst, viercijferige BAG-woonplaatscode, beide RD-coördinaten en de mapnaam. Controleer het volledige zoekresultaat. Begin bij een woonstraat. De straal is de halve zijde van het proefvak, hier 300 bij 300 meter. Gebruik een nieuwe naam per afgeronde scan. Bij een onderbroken download herhaal je exact dezelfde opdracht.
+
+**Stop de server, importeer de kaart en start opnieuw.**
+
+```powershell
+node importeer.mjs data/dorpscans/mill-01/bouwlaag.json
+node start.mjs
+```
+
+Vernieuw het spel en beheer. Dezelfde gegevens sturen de spelwereld, de startpunten, het kaartmenu, de stratenkaart, de livekaart en de pandviewer aan. Importeer alleen een vertrouwde, door de scanner gemaakte bouwlaag. De inhoud wordt als publiek spelbestand in `site/bouwlaag.json` geplaatst. Een eventueel vorig bestand wordt als `vorige-kaart.json` bewaard. Elke volgende import vervangt deze ene back-up. Bewaar verdere versies zelf buiten de webmap. Gebruik `node importeer.mjs --leeg` voor het oefenterrein.
+
+Voor een los, zelfstandig HTML-voorbeeld en een bewerkbare werklijst gebruik je desgewenst ook deze opdrachten. Deze stap verandert de actieve spelkaart niet.
+
+```powershell
+& $py tools/maak.py mill-01
+& $py tools/werklijst.py data/dorpscans/mill-01/bouwlaag.json --uit ronde-01.md
+```
+
+## 3. Eén portaal
+
+- **Spelbeheer** toont verbonden multiplayerdeelnemers en hun posities, statistieken, logboek, tekstchat en meldingen. Klik op een speler om de livekaart te laten volgen. Meespelen opent het spel met multiplayer geselecteerd. Kies een vrije naam en start de rit. Solo wordt in deze editie niet bijgehouden.
+- **Stratenkaart** toont wegassen en panden van de actieve scan. Filter op straat, adres of BAG-code. Klik op een punt of een resultaat. Bij meerdere adressen op één pand is de lijst het handigst.
+- **Panden & erven** opent de interactieve kaart met het gekozen volume uitgelicht. Sleep om te draaien en scroll om te zoomen. Het openbare 3D-model is ook buiten beheer bereikbaar. De beheergegevens vereisen een geldige sessie.
+- De aanvullende **Bouwkaart** in het originele Langenboom-portaal gebruikt de plaatselijke bouwdossiers en kijkplannen. Die privéwerkbestanden zijn in deze editie weggelaten.
+
+## 4. Bediening
+
+WASD of de pijltjestoetsen sturen en bewegen. F stapt bij stilstand uit of bij de auto weer in. Spatie is handrem of springen. Shift is sprinten. C is hurken, H is claxon en V wisselt camera. Sleep te voet om rond te kijken. M opent de kaart met bestemmingen en geluid. R herstelt de auto. Enter opent de nabijheidschat in multiplayer. Esc sluit de kaart of verlaat het spel. Bovenin staan dag/avond en het formulier voor een foutmelding met spelbeeld. Op een aanraakscherm zijn basisknoppen beschikbaar.
+
+## 5. Verder ontwikkelen
+
+De spelvariant gebruikt de bestaande voertuigmodellen, stuur- en bandenberekening, animaties, geluiden, server en beheerfuncties. De nieuwe wereldlader en spellus in `src/kaart.js` en `src/speel.js` werken zonder vaste dorpskaart. Het terrein is vlak, gebouwen zijn eenvoudige 3D-volumes en de botsingscontrole gebruikt contouren. De kaart wordt in één keer ingelezen. Start klein. Plaatsgebonden maatwerk, uitgewerkte interieurs, omgevingsverkeer, dieren, spraak, missies, gedetailleerd weer en het streamen van kaartvakken zijn niet actief in deze editie.
+
+Bewerk de bron in `src/`. Gebruik voor ontwikkelwerk `npm ci` en `npm run build`. De bundel is `site/game.js`. De twee startpagina’s heten `site/index.html` en `site/spel.html`. Houd beide gelijk bij HTML-wijzigingen. Het beheerscherm gebruikt `site/beheer.html` en `site/beheer.js`.
+
+Open deze projectmap in Codex en vraag bijvoorbeeld “Lees skills/dorp-in-3d/SKILL.md. Maak een proefvak van 300 bij 300 meter bij mijn gekozen adres en controleer de scan. Importeer de kaart met importeer.mjs en test de route via de stratenkaart naar een pand.” Gebruik `skills/straatcontrole` voor werklijsten en `skills/dorpsbouw/references/detailronde.md` voor handwerk aan gevels, erven en openbare ruimte.
+
+De kaartbronnen zijn BAG, BGT en NWB via PDOK en [3DBAG](https://docs.3dbag.nl/nl/copyright/) © 3D geoinformation group en 3DGI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). De geometrie wordt uitgesneden, omgezet naar lokale meters, in hoogte aangepast en getrianguleerd. Modelcredits en licenties staan in `site/modellen.txt`, `site/fiesta.txt` en de licentiebestanden in `site/`. Bewaar deze bij verspreiding.

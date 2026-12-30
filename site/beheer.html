@@ -1,0 +1,148 @@
+<!doctype html><html lang="nl" data-engine><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Dorp in 3D · Spelbeheer</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;padding:4vw;background:#091918;color:#edf6f2;font:15px/1.5 system-ui}header,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}small,footer,p,time{color:#aabfbb;font-size:13px}strong,b{color:#cff77d}h1{font-size:clamp(28px,5vw,46px);margin:0;letter-spacing:-.05em}h2{font-size:19px;margin:0 0 14px}section,form{padding:20px;background:#112825;border:1px solid #26413c;border-radius:18px;min-width:0}form{max-width:480px;margin:10vh auto}input,button,select{background:#1d3935;border:1px solid #35534d;border-radius:9px;color:inherit;padding:11px;font:inherit;max-width:100%}button{cursor:pointer}button:hover,form button{background:#cff77d;color:#112825}button:disabled{opacity:.4;cursor:default}#key{width:100%;margin:12px 0}.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;margin:15px 0}canvas{width:100%;display:block;border-radius:12px;background:#0a1c1c}article{padding:11px 0;border-top:1px solid #29423d;overflow-wrap:anywhere}article small{display:block}.list{max-height:460px;overflow:auto}footer{margin-top:14px}#msg{color:#ffcd96}#filters{margin-top:32px}#players article{cursor:pointer}#players article:hover{background:#1b3733}@media(max-width:780px){.grid{grid-template-columns:1fr}section{padding:14px}}
+button.verwijder{display:block;color:#ffb6a6;background:transparent;border-color:#805248;padding:6px 10px;margin-top:8px;font-size:13px}
+button.verwijder:hover,button.verwijder:focus-visible{background:#652d24;color:white}
+#actieStatus:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#173932;color:#fff;padding:14px 20px;box-shadow:0 6px 25px #0006;border-radius:12px;z-index:5;width:max-content;max-width:90vw}
+#events article{display:grid;grid-template-columns:155px 1fr 1.5fr;gap:6px;align-items:center}
+#events .binnen b{color:#d1ff65}
+#events .beheer b,#events .timeout b{color:#ffc792}
+@media(max-width:680px){#events article{grid-template-columns:1fr}#events small{grid-row:1}}
+#cijfers{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+#cijfers div{padding:14px;background:#0a1c1c;border-radius:12px}
+#cijfers b{display:block;font-size:23px;letter-spacing:-.03em}
+#statistiek{margin-bottom:16px}
+#statistiek summary{cursor:pointer;color:#cff77d}
+#statistiek table{width:100%;text-align:right;font-size:14px;border-collapse:collapse;white-space:nowrap}
+#statistiek :is(td,th){padding:9px;border-bottom:1px solid #29423d}
+#statistiek :is(td,th):first-child{text-align:left}
+</style>
+<header><div><strong>DORP IN 3D / BEHEER</strong><h1>Speloverzicht</h1></div><button hidden id="exit">Uitloggen</button></header>
+<p id="msg" role="status"></p>
+<p id="controle" role="status">Aanmelding controleren…</p>
+<form hidden id="login"><h2>Inloggen als beheerder</h2><label>Beheersleutel<input id="key" type="password" required autocomplete="off"></label><small>Je blijft op dit apparaat 60 dagen ingelogd.</small><button>Dashboard openen →</button></form>
+<main hidden id="panel">
+<style>
+#navigatie{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+#navigatie button[aria-pressed=true],#adreslijst button.actief{background:#cff77d;color:#112825}
+#navigatie a,#pandlink{color:#cff77d;align-self:center;margin-left:auto}
+#straten .grid{grid-template-columns: minmax(0,1fr) minmax(220px,32%)}
+#adreslijst{max-height:430px;overflow:auto;display:grid;gap:5px}
+#adreslijst button{text-align:left;padding:8px 11px}
+#stratenkaart{cursor:crosshair}
+#dossier{border:0;width:100%;height:80vh;border-radius:12px;background:#102623}
+#straten .row>*{flex:auto}
+@media(max-width:780px){#straten .grid{grid-template-columns:1fr}#adreslijst{max-height:210px}}
+</style>
+<nav id="navigatie" aria-label="Beheeronderdelen"><button aria-pressed="true" data-blad="overzicht">Spelbeheer</button><button data-blad="straten">Stratenkaart</button><button data-blad="huizen">Panden &amp; erven</button><a href="/spel.html" target="_blank" rel="noopener">Spel openen ↗</a></nav>
+<section hidden id="straten">
+<div class="row"><input type="search" id="zoekadres" placeholder="Adres of BAG-code" aria-label="Adres of BAG-code"><select id="kiesstraat" aria-label="Straat"><option value="">Alle straten</option></select><button id="wisstraat">Hele kaart</button></div>
+<p id="adresstatus" role="status"></p>
+<div class="grid"><div><canvas id="stratenkaart" width="1160" height="920" aria-label="Wegassen en adressen"></canvas><p>Kies een adres op de kaart of in de lijst om het pand te bekijken.</p></div><div id="adreslijst"></div></div></section>
+<div hidden id="huizen"><header><h2 id="pandkop">Panden &amp; erven</h2><a id="pandlink" target="_blank" rel="noopener">Apart openen ↗</a></header><iframe id="dossier" title="Pand bekijken" allowfullscreen></iframe></div>
+<script type="module">
+const el=id=>document.getElementById(id), knoppen=[...el('navigatie').querySelectorAll('button')]
+const los=document.documentElement.hasAttribute('data-engine')
+let geladen,wegen=[],adressen=[],punten=[],gekozen
+function blad(id){
+ for(const b of knoppen){
+  const aan=b.dataset.blad===id
+  b.setAttribute('aria-pressed',aan)
+  el(b.dataset.blad).hidden=!aan
+  if(aan)document.querySelector('h1').textContent=aan&&id==='overzicht'?'Speloverzicht':b.textContent
+ }
+ if(id==='straten'&&!geladen)laden()
+ if(id==='huizen'&&!el('dossier').hasAttribute('src'))openPand()
+}
+for(const b of knoppen)b.onclick=()=>blad(b.dataset.blad)
+function openPand(r){
+ gekozen=r?.[2]
+ const url=los?'/panden.html'+(r?'#'+r[2]:''):'/panden.html?area=woonplaats&beeld=voor'+(r?'#'+r[2]:'')
+ el('pandkop').textContent=r?r[0]+' · '+r[2]:'Panden & erven'
+ el('dossier').src=el('pandlink').href=url
+}
+function kies(r){openPand(r);blad('huizen');toon()}
+async function laden(){
+ geladen=true
+ el('adresstatus').textContent='Kaart laden…'
+ try{
+ const res=await fetch(los?'/bouwlaag.json':'/woonplaats.json',{cache:'no-cache'})
+ if(!res.ok)throw Error('Kaart niet beschikbaar')
+ const d=await res.json()
+ wegen=los?d.wegen:d.lines
+ adressen=(los?d.panden.flatMap(p=>{
+  const [x,z]=p.contour.coordinates.flat(Infinity)
+  return (p.adressen.length?p.adressen:[['','Pand '+p.id]]).map(([s,a])=>[a,s,p.id,x,z])
+ }):d.adressen).sort((a,b)=>a[0].localeCompare(b[0],'nl',{numeric:true}))
+ for(const s of [...new Set([...wegen.map(w=>w[0]),...adressen.map(r=>r[1])])].filter(Boolean).sort())el('kiesstraat').add(new Option(s,s))
+ toon()
+ }catch(e){geladen=false;el('adresstatus').textContent=e.message+' · Kies opnieuw Stratenkaart om te herladen.'}
+}
+function toon(){
+ const s=el('kiesstraat').value,q=el('zoekadres').value.trim().toLowerCase()
+ const lijst=adressen.filter(r=>(!s||r[1]===s)&&(!q||(r[0]+' '+r[2]).toLowerCase().includes(q)))
+ el('adresstatus').textContent=adressen.length?lijst.length+' resultaten · '+new Set(lijst.map(r=>r[2])).size+' panden':'Nog geen panden. Importeer eerst een bouwlaag met de kaartimport.'
+ const vak=el('adreslijst');vak.replaceChildren()
+ for(const r of lijst){
+  const b=document.createElement('button')
+  b.textContent=r[0];b.title=r[2];b.classList.toggle('actief',r[2]===gekozen)
+  b.onclick=()=>kies(r);vak.append(b)
+ }
+ const c=el('stratenkaart').getContext('2d')
+ c.clearRect(0,0,1160,920)
+ let x=Infinity,z=Infinity,X=-Infinity,Z=-Infinity
+ function meet(a,b){x=Math.min(x,a);X=Math.max(X,a);z=Math.min(z,b);Z=Math.max(Z,b)}
+ for(const r of lijst)meet(r[3],r[4])
+ if(!q||!lijst.length)for(const [n,p] of wegen)if(!s||s===n)for(const v of p)meet(...v)
+ punten=[]
+ if(!Number.isFinite(x))return
+ const k=Math.min(1060/Math.max(85,X-x),820/Math.max(70,Z-z))
+ const punt=(a,b)=>[580+k*(a-(X+x)/2),460+k*(b-(Z+z)/2)]
+ for(const [n,p] of wegen){
+  c.strokeStyle=s===n?'#ffbf68':'#476866';c.lineWidth=s===n?7:3
+  c.beginPath();for(const v of p)c.lineTo(...punt(...v));c.stroke()
+ }
+ for(const r of lijst){
+  const [a,b]=punt(r[3],r[4]);punten.push([a,b,r])
+  c.fillStyle=r[2]===gekozen?'#ffbf68':'#cff77d'
+  c.beginPath();c.arc(a,b,lijst.length>120?4:8,0,7);c.fill()
+  if(lijst.length<16){c.font='18px system-ui';c.textAlign=a>800?'right':'left';c.fillText(r[0],a+(a>800?-13:13),b-9)}
+ }
+}
+el('stratenkaart').onclick=e=>{
+ const b=e.currentTarget.getBoundingClientRect()
+ let beste,afstand=26
+ for(const [x,z,r] of punten){
+  const d=Math.hypot((e.clientX-b.left)*1160/b.width-x,(e.clientY-b.top)*920/b.height-z)
+  if(d<afstand){beste=r;afstand=d}
+ }
+ if(beste)kies(beste)
+}
+el('zoekadres').oninput=el('kiesstraat').onchange=toon
+el('wisstraat').onclick=()=>{el('zoekadres').value=el('kiesstraat').value='';toon()}
+</script>
+<div id="overzicht">
+
+<output id="actieStatus" role="status"></output>
+<div class="grid"><section><header><h2>Live kaart</h2><button id="reset">Hele dorp</button></header><canvas id="map" width="1000" height="720"></canvas><button hidden id="join">Meespelen als Bo · Taycan Sport</button><small id="update"></small></section>
+<section><h2 id="count"></h2><p>Kies een speler om de camera te laten volgen. Alleen multiplayer heeft een kaartpositie.</p><div class="list" id="players"></div></section></div>
+<section id="statistiek">
+<header><h2>Multiplayerstatistieken</h2><small id="sinds"></small></header>
+<div id="cijfers"></div>
+<p id="uitleg"></p>
+<details><summary>Laatste 50 spelers uit de afgelopen 7 kalenderdagen</summary>
+<div class="list"><table><thead><tr><th>Speler</th><th>Sessies</th><th>Teruggekomen</th><th>Speeltijd</th><th>Gemiddeld</th><th>Laatst gezien</th></tr></thead><tbody id="spelersStats"></tbody></table></div></details>
+</section>
+<section><header><h2>Automatische spelfouten</h2><button id="foutRefresh">Vernieuwen</button></header>
+<p id="foutInfo">Maximaal 500 groepen · 14 dagen na de laatste melding</p>
+<div id="foutLijst" class="list"></div><footer><button id="foutTerug">Nieuwer</button><button id="foutVerder">Ouder</button></footer></section>
+<section id="feedback"><header><h2>Foutmeldingen <b id="meldAantal"></b></h2><button id="ververs">Vernieuwen</button></header>
+<p id="meldInfo">Spelbeelden en locaties uit de afgelopen 90 dagen</p>
+<div id="meldLijst"></div><footer><button id="nieuwer">Nieuwer</button><button id="ouder">Ouder</button></footer></section>
+<div class="row" id="filters"><h2>Geschiedenis</h2><input id="search" type="search" placeholder="Zoek op spelnaam"><select id="mode"><option value="">Alle spelmodi</option><option>Multiplayer</option><option>Solo</option></select></div>
+<p>Laatste zeven kalenderdagen · Lokale tijden · Een spelnaam kan door meerdere mensen worden gebruikt.</p>
+<section><h2>Spelerslogboek <b id="eventCount"></b></h2>
+<p>Nieuwste eerst · Bij een time-out of onbekend vertrek zie je het laatste contact. Solospelers verschijnen alleen als ze registratie hebben aangezet.</p>
+<div class="list" id="events"></div><footer id="l"></footer></section>
+<div class="grid"><section><h2>Sessies <b id="total"></b></h2><div class="list" id="sessions"></div><footer id="s"></footer></section><section><h2>Tekstchat <b id="amount"></b></h2><div class="list" id="chat"></div><footer id="c"></footer></section></div>
+</div></main><script type="module" src="/beheer.js?v=65"></script></html>
