@@ -39,7 +39,9 @@ Open [het spel](http://127.0.0.1:18780/) en [beheer](http://127.0.0.1:18780/behe
 
 De eerste start maakt alleen een oefenkaart aan als er geen actieve kaart bestaat. Git slaat onder andere de actieve kaart, lokale sleutels, back-ups, scans en de werkmap over. Controleer vóór elke push zelf `git status` en `git diff --cached --stat`. Plaats privéfoto's en lokale exports in `werk/`. Zet de projectmap nooit als geheel online. Deze server is ingericht voor lokaal gebruik.
 
-## Herkomst
+## Licentie en herkomst
+
+De eigen code van Bo Pennings valt onder de [MIT-licentie](LICENSE). Je mag die ook commercieel gebruiken en aanpassen. Neem de copyrightvermelding en de licentietekst mee. De MIT-licentie op de eigen code omvat geen modellen, afbeeldingen, geluiden, kaartgegevens, merken of onderdelen van derden. Controleer per onderdeel wat je wilt hergebruiken.
 
 Gemaakt door Bo Pennings. Bewaar de [modelvermeldingen](site/modellen.txt), [Fiesta-credits](site/fiesta.txt), [Rocketbox-licentie](site/LICENSE-ROCKETBOX.md), [loaderlicentie](site/rocketbox-loader-LICENSE.txt) en [Three.js-licentie](THREE-LICENSE.txt). Voor kaartbronnen en de verschillen met het oorspronkelijke spel zie [START.md](START.md). De meegeleverde onderdelen van derden behouden hun eigen voorwaarden.
 
