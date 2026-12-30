@@ -1,27 +1,20 @@
 # Dorp in 3D
 
-Bouw een speelbare versie van je eigen straat met de basis van [GTA Langenboom](https://langenboom.wuxai.nl/). Je begint op een leeg oefenterrein met auto's, personages, multiplayer en een lokaal beheerportaal. De kaart van Langenboom blijft buiten dit pakket.
+Bouw je eigen straat met openbare Nederlandse kaartgegevens en rijd er in je browser doorheen. **Dorp in 3D** is de basis van [GTA Langenboom](https://langenboom.wuxai.nl/), met een leeg oefenterrein voor je eerste rit. Daarna kies je zelf welk dorp je importeert.
 
-**[Maak een eigen GitHub-project](https://github.com/bo-wux/dorp-in-3d/generate)** · [Download de zip](https://github.com/bo-wux/dorp-in-3d/archive/refs/heads/main.zip) · [Bekijk de bouwgids met beelden](https://langenboom.wuxai.nl/zelf-bouwen.html)
+**[Download de engine](https://langenboom.wuxai.nl/Dorp-in-3D-Engine.zip?v=1.2.0-readme)** · [Maak je eigen GitHub-project](https://github.com/bo-wux/dorp-in-3d/generate) · [Bekijk de bouwgids met beelden](https://langenboom.wuxai.nl/zelf-bouwen.html)
 
-**Nieuw in 1.2.0**
+![Een rode sportwagen nadert een kruising in de Voorbeeldbuurt](docs/voorbeeldrit.jpg)
 
-- Kies uit 16 auto-uitvoeringen en zeven personages. Je eigen auto en die van andere spelers worden op aanvraag geladen. De credits voor de negen nieuwe sportwagens staan in [site/modellen.txt](site/modellen.txt).
-- Laat de beeldkwaliteit op **Automatisch** staan voor aanpassing aan de beeldsnelheid. Kies **Hoog** of **Ultra** voor een vaste scherpe weergave. Bij verlies van het WebGL-beeld probeert het tabblad tijdelijk een kleinere resolutie. Met **Rit opnieuw laden** kun je de rit hervatten.
-- De server en het startmenu controleren namen op scheldwoorden en ziekten. Open **Beheer → Spelbeheer → Naam wijzigen** om een actieve multiplayernaam aan te passen. De naam verandert tijdens de rit. Dubbele namen worden geweigerd.
-- Bij een tijdelijke netwerkstoring probeert het spel opnieuw te verbinden. Met **Uit spel zetten** stuur je iemand terug naar de lobby. De speler kan daarna zelf opnieuw meedoen.
+*Een rit in versie 1.2.0 op een fictieve testkaart. De voorbeeldstraat en de uitgewerkte kaart van Langenboom zitten niet in de download.*
 
-## Met AI beginnen
+## Je eerste rit
 
-Open een lege werkmap in Codex of een andere programmeerassistent met toegang tot je bestanden. Vervang de tekst tussen blokhaken. Heb je al een eigen kopie gemaakt via GitHub? Open dan eerst die kopie op je computer. De adreszoekopdracht gaat naar PDOK. Kies bijvoorbeeld een openbaar adres bij een kruising.
+Je hebt [Node.js](https://nodejs.org/) 22.22 of 24 met ingebouwde SQLite en een browser met WebGL 2 nodig. De spelbestanden zijn al gebouwd. Python en npm kun je voor deze stap overslaan.
 
-```text
-Maak mijn eigen 3D-buurt rond [straat, huisnummer en plaats]. Gebruik de geopende kopie van dorp-in-3d. Als er nog geen project is, clone dan https://github.com/bo-wux/dorp-in-3d.git naar een nieuwe map en werk daarin. Lees AGENTS.md, START.md en AI-INSTRUCTIES.md. Controleer Node en Python, start het oefenterrein en test spel en beheer. Zoek het adres via PDOK en controleer de volledige treffer. Bouw in een nieuwe werkmap een proefvak van 300 bij 300 meter met wegen, BGT en 3DBAG. Controleer de scan en importeer hem in de proefkopie. Bescherm bestaande kaarten en lokale wijzigingen. Test de eerste rit en open een pand via Beheer → Stratenkaart. Geef de lokale links, testresultaten en één concrete vervolgstap. Houd sleutels privé. Publiceer niets.
-```
+**Met de zip op Windows** pak je het bestand uit en dubbelklik je op `Start.cmd` in de map `Dorp-engine`. Laat het terminalvenster open. Op macOS en Linux voer je in de uitgepakte map `node start.mjs` uit.
 
-## Zelf lokaal spelen
-
-Installeer [Node.js](https://nodejs.org/) 22.22 of 24 met ingebouwde SQLite. Met de zip pak je de map uit en kun je op Windows direct dubbelklikken op **Start.cmd**. Met Git gebruik je deze drie regels.
+**Met Git** voer je deze drie opdrachten uit.
 
 ```sh
 git clone https://github.com/bo-wux/dorp-in-3d.git
@@ -29,54 +22,83 @@ cd dorp-in-3d
 node start.mjs
 ```
 
-Open [het spel](http://127.0.0.1:18780/) en [beheer](http://127.0.0.1:18780/beheer). De sleutel staat lokaal in `prive/beheer.txt`. Rijd met WASD en stap bij stilstand uit met F. Stop de server met Ctrl+C. Je hebt voor deze proef geen Python of npm-installatie nodig.
+1. Open [het lokale spel](http://127.0.0.1:18780/). Kies een van de 16 auto-uitvoeringen, een kleur en een van de zeven personages.
+2. Kies **Alleen** en klik op **Start de rit**. Rijd met **WASD** of de pijltjestoetsen. Kom tot stilstand en druk op **F** om uit te stappen.
+3. Probeer **V** voor een andere camera en **M** voor de kaart. Met **R** zet je de auto terug op het startpunt. Stop de server na afloop met **Ctrl+C**.
 
-## Begeleide buurtproef
+**Samen spelen?** Open het spel in twee tabbladen, kies beide keren **Multiplayer** en gebruik verschillende namen. Druk op **Enter** om met spelers in de buurt te chatten.
 
-Volg [stap 2 in START.md](START.md) om Python klaar te zetten. Start daarna in PowerShell met een eigen adres.
+## Bouw je eigen buurt
+
+Begin met één kruising en een paar huizen. Zo kun je al tijdens je eerste rit controleren of de wegen aansluiten en de gevels aan de juiste kant staan. De adreszoekopdracht gaat naar PDOK. De scan gebruikt onder meer BAG, BGT, NWB en 3DBAG.
+
+### Met Codex
+
+Open de projectmap met `start.mjs` in Codex. Vervang het adres in deze opdracht en plak de tekst in de chat.
+
+```text
+Lees AGENTS.md, START.md en AI-INSTRUCTIES.md in deze map.
+Maak een speelbare buurt van 300 bij 300 meter rond [straat, huisnummer en plaats].
+Controleer de adrestreffer en werk in een proefkopie. Bewaar mijn bestaande kaart.
+Maak en controleer de scan, importeer hem in de proefkopie en start het spel.
+Test een rit en zoek hetzelfde pand in Beheer → Stratenkaart en in de pandviewer.
+Geef de lokale links, de werklijst en de punten die nog onzeker zijn.
+Houd sleutels privé en publiceer niets.
+```
+
+### Zelf met Python
+
+Installeer [Python 3.12](https://www.python.org/downloads/). Open een tweede terminal in de projectmap. De eerste twee regels maken de Python-omgeving klaar. Vervang in de derde regel het voorbeeldadres en kies voor elke nieuwe scan een eigen mapnaam.
 
 ```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -X utf8 tools/buurt.py "Kerkstraat 1 Mill" --naam buurt-01
 ```
 
-Kies de juiste treffer. Je krijgt een maquette, een werklijst en een rapport met de importopdracht in `data/dorpscans/buurt-01/`. De scan laat je actieve spelkaart ongemoeid. De [vijf praktijkvoorbeelden](PLAYBOOK.md) helpen je daarna een kruising, huis of heel plein uit te werken.
+Op macOS en Linux vervang je `py -3.12` door `python3.12` en `.\.venv\Scripts\python.exe` door `.venv/bin/python`.
 
-## Engine 1.2.0 · Een bestaande wereld bijwerken
+1. Kies de juiste adrestreffer. De scan laat je actieve spelkaart intact.
+2. Open `data/dorpscans/buurt-01/index.html` en controleer de kruising en twee huizen. Noteer verschillen in `werklijst.md`.
+3. Volg de importopdracht in `START-HIER.md` in dezelfde map. Na de import kun je via **M** een adres zoeken en een startpunt op de weg kiezen.
 
-**Heb je al een dorp?** Bewaar je huidige project en pak de nieuwe engine in een tweede map uit. Test eerst het lege terrein. Kopieer je eigen `site/bouwlaag.json` naar `werk/mijn-dorp.json` in de nieuwe map. Maak de map `werk` eerst aan. Stop je proefserver. Gebruik de Python-omgeving uit START.md voor de controle.
+**Heb je al een eigen dorp?** Bewaar je oude project en volg de [instructies voor het overzetten van je kaart](START.md#engine-120--een-bestaande-wereld-bijwerken). Een eigen kopie via de GitHub-template krijgt updates niet automatisch.
 
-```powershell
-.\.venv\Scripts\python.exe -X utf8 tools/kaartcontrole.py werk/mijn-dorp.json
-node importeer.mjs werk/mijn-dorp.json
-node start.mjs
-```
+## Spel en beheer
 
-Ga alleen verder bij een geslaagde controle. Vergelijk ook eigen wijzigingen in `src/`, het menu en modellen. Neem ze afzonderlijk over en bouw bij bronwijzigingen opnieuw. Behoud de nieuwe `site/game.js` totdat je zelf bouwt. Deel geen `prive/`, scans of back-ups. Een project op basis van een GitHub-template krijgt latere wijzigingen niet vanzelf.
+Open [het lokale beheerportaal](http://127.0.0.1:18780/beheer) met de sleutel uit `prive/beheer.txt`. Die maakt de server bij de eerste start aan.
 
-**Zoek een bestemming.** Druk op M, gebruik + en −, het scrollwiel of twee vingers. Sleep om te verschuiven. Met Mijn positie ga je terug naar jezelf, met Hele kaart naar het overzicht. Groen is jouw positie, oranje het gekozen startpunt en blauw een andere speler. Zoek een volledig woonadres of klik op de kaart. Controleer de straat voordat je op Verplaats naar weg drukt. Het dichtstbijzijnde vrije startpunt kan aan de overkant of in een zijstraat liggen.
-
-**Tijdens een update.** De spelpagina controleert elke 30 seconden de lokale server. Als de versie wijzigt, zie je een melding van 15 seconden. Bij een geldige hervatting op dezelfde kaart ga je vanuit stilstand verder met je auto, lak, personage, schade, camera en dag- of avondstand. Je kunt ook te voet terugkomen. Het tijdelijke herstel geldt voor dit tabblad en verloopt na twee minuten. Een nieuwe kaart, een afgesloten browser of een onderbroken verbinding kan een nieuwe start vereisen. Een gewone handmatige refresh is geen opslagfunctie.
-
-**Grotere kaarten.** De engine groepeert de gevels en daken tijdens het spelen per materiaal in vakken van 96 meter. De botsingscontrole zoekt in vakken van 64 meter. De pandviewer houdt de panden afzonderlijk selecteerbaar. Het volledige kaartbestand gaat nog steeds in één keer naar de browser. De lokale streamingbestanden en bebouwing van Langenboom en Mill worden niet meegeleverd.
-
-## Waar ga je verder?
-
-| Ik wil… | Open |
+| Wat wil je doen? | Waar vind je het? |
 | --- | --- |
-| Mijn buurt ophalen met Python 3.12 en activeren | [START.md, stap 2](START.md) |
-| De AI een nieuwe taak geven | [22 opdrachten en een testplan](AI-INSTRUCTIES.md) en [projectregels](AGENTS.md) |
-| Straten, stoepen en huizen verbeteren | [Skills](skills) en [bouwgids](PLAYBOOK.md) |
-| Een personage of auto toevoegen | [Hoofdstuk 10](AI-INSTRUCTIES.md) en [modelcredits](site/modellen.txt) |
-| De spelcode aanpassen | Bewerk `src/`, voer bij de eerste bouw `npm ci` uit en daarna `npm run build` |
-| De achtergrond lezen | [Geïllustreerde handleiding](Dorp-in-3D.pdf) |
+| Een speler volgen of bij iemand starten | Klik in **Spelbeheer** op de speler of kies **Meespelen**. |
+| Een naam aanpassen | Kies **Naam wijzigen** bij een online speler. De wijziging is meteen zichtbaar. Het spel controleert op dubbele namen, scheldwoorden en ziekten. |
+| Een adres controleren | Zoek in **Stratenkaart** op adres of BAG-code. Klik op een resultaat om het pand te bekijken in **Panden & erven**. |
+| Scherper beeld krijgen | Kies in het startmenu **Hoog** of **Ultra**. **Automatisch** past de resolutie aan de beeldsnelheid aan. |
 
-## Houd je eigen gegevens lokaal
+Bij tijdelijke verbindingsproblemen probeert het spel opnieuw verbinding te maken. Valt het beeld weg, dan kun je via **Rit opnieuw laden** verder. De [spelhandleiding](START.md#4-bediening) beschrijft ook de bediening te voet en het hervatten na een update.
 
-De eerste start maakt alleen een oefenkaart aan als er geen actieve kaart bestaat. Git slaat onder andere de actieve kaart, lokale sleutels, back-ups, scans en de werkmap over. Controleer vóór elke push zelf `git status` en `git diff --cached --stat`. Plaats privéfoto's en lokale exports in `werk/`. Zet de projectmap nooit als geheel online. Deze server is ingericht voor lokaal gebruik.
+## Verder ontwikkelen
 
-## Licentie en herkomst
+De spelwereld gebruikt Three.js. De lokale Node.js-server verzorgt multiplayer en beheer. De kaart wordt in één keer geladen, dus begin bij voorkeur met een klein gebied.
 
-De eigen code van Bo Pennings valt onder de [MIT-licentie](LICENSE). Je mag die ook commercieel gebruiken en aanpassen. Neem de copyrightvermelding en de licentietekst mee. De MIT-licentie op de eigen code omvat geen modellen, afbeeldingen, geluiden, kaartgegevens, merken of onderdelen van derden. Controleer per onderdeel wat je wilt hergebruiken.
+| Bestand | Functie |
+| --- | --- |
+| [src/kaart.js](src/kaart.js) | De bouwlaag omzetten naar wegen en gebouwen in 3D |
+| [src/speel.js](src/speel.js) | Rijden, lopen, bediening en contact met de server |
+| [server.mjs](server.mjs) | Spelbestanden, sessies en multiplayer |
+| [site/beheer.js](site/beheer.js) | Livekaart, spelers en meldingen |
+| [tools/buurt.py](tools/buurt.py) en [importeer.mjs](importeer.mjs) | Een buurt scannen en de gecontroleerde kaart activeren |
 
-Gemaakt door Bo Pennings. Bewaar de [modelvermeldingen](site/modellen.txt), [Fiesta-credits](site/fiesta.txt), [Rocketbox-licentie](site/LICENSE-ROCKETBOX.md), [loaderlicentie](site/rocketbox-loader-LICENSE.txt) en [Three.js-licentie](THREE-LICENSE.txt). Voor kaartbronnen en de verschillen met het oorspronkelijke spel zie [START.md](START.md). De meegeleverde onderdelen van derden behouden hun eigen voorwaarden.
+Voer voor een eerste lokale bouw `npm ci` uit. Bouw na een wijziging in `src/` de bundel opnieuw met `npm run build`. Test het [spel](http://127.0.0.1:18780/) en de [pandviewer](http://127.0.0.1:18780/panden.html) afzonderlijk. Met `node tools/beheer-test.mjs` test je beheer en naamcontrole in een tijdelijke map.
 
+- [START.md](START.md) bevat de installatie, kaartimport, bediening en stappen voor een update.
+- [AI-INSTRUCTIES.md](AI-INSTRUCTIES.md) bevat 22 opdrachten, modelinstructies en een testplan. Zie ook de [projectregels](AGENTS.md) en [skills](skills/).
+- [PLAYBOOK.md](PLAYBOOK.md) en de [geïllustreerde gids](Dorp-in-3D.pdf) laten zien hoe je een straat verder uitwerkt.
+
+## Privacy en licenties
+
+De server is bedoeld voor lokaal gebruik. Het beheer registreert bij multiplayer onder meer spelnamen, speelduur en tekstchat. Houd `prive/`, scans, eigen kaarten en back-ups buiten Git. Controleer vóór een push met `git status` en `git diff --cached --stat` welke bestanden meegaan. Publiceer nooit de volledige projectmap als website.
+
+De eigen code van Bo Pennings valt onder de [MIT-licentie](LICENSE). Je mag die code ook commercieel gebruiken en aanpassen. Bewaar de copyrightvermelding en de licentietekst. Modellen, afbeeldingen, geluiden, merken, kaartgegevens en andere onderdelen van derden hebben eigen voorwaarden.
+
+Bekijk de [modelcredits](site/modellen.txt), [Fiesta-credits](site/fiesta.txt), [Rocketbox-licentie](site/LICENSE-ROCKETBOX.md), [loaderlicentie](site/rocketbox-loader-LICENSE.txt), [Three.js-licentie](THREE-LICENSE.txt) en [kaartbronnen](START.md#5-verder-ontwikkelen).
