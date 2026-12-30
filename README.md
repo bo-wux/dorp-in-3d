@@ -4,6 +4,13 @@ Bouw een speelbare versie van je eigen straat met de basis van [GTA Langenboom](
 
 **[Maak een eigen GitHub-project](https://github.com/bo-wux/dorp-in-3d/generate)** · [Download de zip](https://github.com/bo-wux/dorp-in-3d/archive/refs/heads/main.zip) · [Bekijk de bouwgids met beelden](https://langenboom.wuxai.nl/zelf-bouwen.html)
 
+**Nieuw in 1.2.0**
+
+- Kies uit 16 auto-uitvoeringen en zeven personages. Je eigen auto en die van andere spelers worden op aanvraag geladen. De credits voor de negen nieuwe sportwagens staan in [site/modellen.txt](site/modellen.txt).
+- Laat de beeldkwaliteit op **Automatisch** staan voor aanpassing aan de beeldsnelheid. Kies **Hoog** of **Ultra** voor een vaste scherpe weergave. Bij verlies van het WebGL-beeld probeert het tabblad tijdelijk een kleinere resolutie. Met **Rit opnieuw laden** kun je de rit hervatten.
+- De server en het startmenu controleren namen op scheldwoorden en ziekten. Open **Beheer → Spelbeheer → Naam wijzigen** om een actieve multiplayernaam aan te passen. De naam verandert tijdens de rit. Dubbele namen worden geweigerd.
+- Bij een tijdelijke netwerkstoring probeert het spel opnieuw te verbinden. Met **Uit spel zetten** stuur je iemand terug naar de lobby. De speler kan daarna zelf opnieuw meedoen.
+
 ## Met AI beginnen
 
 Open een lege werkmap in Codex of een andere programmeerassistent met toegang tot je bestanden. Vervang de tekst tussen blokhaken. Heb je al een eigen kopie gemaakt via GitHub? Open dan eerst die kopie op je computer. De adreszoekopdracht gaat naar PDOK. Kies bijvoorbeeld een openbaar adres bij een kruising.
@@ -34,7 +41,7 @@ Volg [stap 2 in START.md](START.md) om Python klaar te zetten. Start daarna in P
 
 Kies de juiste treffer. Je krijgt een maquette, een werklijst en een rapport met de importopdracht in `data/dorpscans/buurt-01/`. De scan laat je actieve spelkaart ongemoeid. De [vijf praktijkvoorbeelden](PLAYBOOK.md) helpen je daarna een kruising, huis of heel plein uit te werken.
 
-## Engine 1.1.0 · Een bestaande wereld bijwerken
+## Engine 1.2.0 · Een bestaande wereld bijwerken
 
 **Heb je al een dorp?** Bewaar je huidige project en pak de nieuwe engine in een tweede map uit. Test eerst het lege terrein. Kopieer je eigen `site/bouwlaag.json` naar `werk/mijn-dorp.json` in de nieuwe map. Maak de map `werk` eerst aan. Stop je proefserver. Gebruik de Python-omgeving uit START.md voor de controle.
 

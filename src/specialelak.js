@@ -57,8 +57,42 @@ const patronen=`
    vec2 cel=floor(uv);
    float driehoek=step(1.,fract(uv.x)+fract(uv.y));
    float k=fract(dot(cel,vec2(.371,.734))+driehoek*.419+fract(.143*cel.x*cel.y));
-   kleur=k<.21?inkt:k<.42?vec3(.089,.146,.211):k<.75?vec3(.38,.53,.62):wit;
-   metaal=.18;ruw=.42;
+   vec3 ijs=k<.21?vec3(.055,.105,.17):k<.42?vec3(.15,.23,.31):k<.75?vec3(.38,.53,.62):vec3(.73,.84,.9);
+   float randvlak=z+.28*abs(x)-.54*(p.y-.65);
+   kleur=mix(vec3(.29,.44,.56),ijs,smoothstep(-.63,.19,randvlak));
+   kleur=mix(kleur,vec3(.015,.68,.94),lakBand(randvlak,.14,.018));
+   metaal=.36;ruw=.29;
+  }else if(lakEffect==9){
+   float d=z-.68*(p.y-.53)+.16*abs(x);
+   kleur=mix(vec3(.96,.105,.008),vec3(.83,.012,.002),smoothstep(-.9,.05,d));
+   kleur=mix(kleur,vec3(.023,.026,.037),smoothstep(.01,.055,d));
+   kleur=mix(kleur,vec3(1.,.19,.006),min(1.,lakBand(d,.13,.042)+lakBand(d,.23,.012)));
+   kleur=mix(kleur,inkt,lakBand(abs(x),.31,.048)*(1.-smoothstep(-.6,.02,z)));
+  }else if(lakEffect==10){
+   kleur=vec3(.023,.047,.09);
+   float d=abs(x)-.48-.12*z;
+   float flank=p.y-.44-.24*max(0.,z+.2);
+   float a=mix(lakBand(d,0.,.042),lakBand(flank,0.,.036),zij);
+   float b=mix(lakBand(d,.098,.019),lakBand(flank,-.078,.014),zij);
+   kleur=mix(kleur,vec3(.01,1.,.86),a);
+   kleur=mix(kleur,vec3(1.,.01,.36),b);
+  }else if(lakEffect==11){
+   float d=mix(abs(x),abs(p.y-.52-.12*z)*1.6,zij);
+   kleur=mix(kleur,vec3(.012,.036,.14),lakBand(d,0.,.21));
+   kleur=mix(kleur,vec3(.14,.64,1.),lakBand(d,0.,.11));
+   kleur=mix(kleur,vec3(.86,.01,.025),lakBand(d,0.,.06));
+  }else if(lakEffect==12){
+   float t=smoothstep(-.85,.94,z+.27*abs(x));
+   kleur=mix(vec3(.048,.008,.23),vec3(.81,.008,.32),t);
+   float d=z-.59*(p.y-.55)+.13*abs(x);
+   float lijnen=lakBand(d,.18,.013)+lakBand(d,.29,.023)+lakBand(d,.415,.039);
+   kleur=mix(kleur,vec3(.04,.77,1.),min(1.,lijnen)*smoothstep(.15,.6,abs(x)));
+   kleur=mix(kleur,vec3(1.,.035,.52),lakBand(abs(x),.38,.024)*(1.-smoothstep(-.6,.05,z)));
+   metaal=.52;
+  }else if(lakEffect==13){
+   float d=abs(x-.29);
+   kleur=mix(kleur,vec3(1.,.61,.074),min(1.,lakBand(d,0.,.115)+lakBand(d,.16,.012)+zij*lakBand(p.y,.35,.025)));
+   metaal=.68;
   }
  }
 `

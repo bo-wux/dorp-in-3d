@@ -1,3 +1,4 @@
+import {lokaalPad} from './spelcache.js'
 const wacht=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 
 // 425 komt van de HTTPS-proxy voordat een verzoek de spelserver bereikt.
@@ -25,7 +26,8 @@ export async function herhaalDownload(werk){
 
 export function spelbestand(pad,cache='default'){
  return herhaalDownload(async()=>{
-  const r=await fetch(pad,{cache,signal:AbortSignal.timeout(60000)})
+  const url=lokaalPad(pad)
+  const r=await fetch(url,{cache:url===pad?cache:"default",signal:AbortSignal.timeout(60000)})
   if(!r.ok)throw Object.assign(Error('Laden van '+pad+' mislukt ('+r.status+')'),{status:r.status})
   return pad.endsWith('.bin')?r.arrayBuffer():r.json()
  })

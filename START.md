@@ -77,7 +77,14 @@ Voor een los, zelfstandig HTML-voorbeeld en een bewerkbare werklijst gebruik je 
 
 WASD of de pijltjestoetsen sturen en bewegen. F stapt bij stilstand uit of bij de auto weer in. Spatie is handrem of springen. Shift is sprinten. C is hurken, H is claxon en V wisselt camera. Sleep te voet om rond te kijken. M opent de kaart met bestemmingen en geluid. R herstelt de auto. Enter opent de nabijheidschat in multiplayer. Esc sluit de kaart of verlaat het spel. Bovenin staan dag/avond en het formulier voor een foutmelding met spelbeeld. Op een aanraakscherm zijn basisknoppen beschikbaar.
 
-## Engine 1.1.0 · Een bestaande wereld bijwerken
+## Engine 1.2.0 · Een bestaande wereld bijwerken
+
+**Nieuw in 1.2.0**
+
+- Kies uit 16 auto-uitvoeringen en zeven personages. Je eigen auto en die van andere spelers worden op aanvraag geladen. De credits voor de negen nieuwe sportwagens staan in [site/modellen.txt](site/modellen.txt).
+- Laat de beeldkwaliteit op **Automatisch** staan voor aanpassing aan de beeldsnelheid. Kies **Hoog** of **Ultra** voor een vaste scherpe weergave. Bij verlies van het WebGL-beeld probeert het tabblad tijdelijk een kleinere resolutie. Met **Rit opnieuw laden** kun je de rit hervatten.
+- De server en het startmenu controleren namen op scheldwoorden en ziekten. Open **Beheer → Spelbeheer → Naam wijzigen** om een actieve multiplayernaam aan te passen. De naam verandert tijdens de rit. Dubbele namen worden geweigerd.
+- Bij een tijdelijke netwerkstoring probeert het spel opnieuw te verbinden. Met **Uit spel zetten** stuur je iemand terug naar de lobby. De speler kan daarna zelf opnieuw meedoen.
 
 **Heb je al een dorp?** Bewaar je huidige project en pak de nieuwe engine in een tweede map uit. Test eerst het lege terrein. Kopieer je eigen `site/bouwlaag.json` naar `werk/mijn-dorp.json` in de nieuwe map. Maak de map `werk` eerst aan. Stop je proefserver. Gebruik de Python-omgeving uit START.md voor de controle.
 

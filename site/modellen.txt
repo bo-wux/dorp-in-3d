@@ -95,3 +95,17 @@ Rescaled, wheels assembled, geometry simplified, materials and fictional plates
 added. The WUX wrap is based on the supplied 2024 artwork.
 Licensed under Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
+
+Sports cars from Sketchfab, via https://huggingface.co/datasets/allenai/objaverse
+Porsche 911 (930) Turbo 1975 by Lexyc16 https://sketchfab.com/3d-models/de1ffd344c41481892511f7fd332c136
+Nissan GTR 2015 by David_Holiday https://sketchfab.com/3d-models/ff56607d5c2243ad93bf4df3825a6c44
+Toyota Supra 1997 by David_Holiday https://sketchfab.com/3d-models/9d5567162cc44e70a3b6cb7279e09d1e
+McLaren P1 GTR by ALIEEEN https://sketchfab.com/3d-models/d805bec04cf5407fa7c036c20c726d39
+Ferrari 458 Italia by vicent091036 https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6
+Ferrari file via https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/ferrari.glb
+Bugatti Veyron 16.4 Super Sport - Lowpoly by andikapratamaw https://sketchfab.com/3d-models/0ee4c65face949efa4500deb17c79150
+Honda NSX 1990 by Lexyc16 https://sketchfab.com/3d-models/1cc15628a00a4739a6b6c01128927c8d
+Mercedes-AMG GT Black Series 2021 by GY4N https://sketchfab.com/3d-models/20db8f28297044ecb864c2e9e9dc19ad
+Free Koenigsegg Gemera by ALIEEEN https://sketchfab.com/3d-models/8bae74bd359940508717afb5c1f212a3
+All nine under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Converted, resized, simplified, recoloured and fitted with animated wheels, doors, lighting and wraps.

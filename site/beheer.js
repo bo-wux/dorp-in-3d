@@ -23,27 +23,55 @@ $('map').onclick=e=>{
  teken()
 }
 function meespeel(id){
- window.open('/spel.html?modus=multi#beheer='+encodeURIComponent(id),'_blank','noopener')
+ const doel=live.find(p=>p.id===id)
+ if(!doel?.positie)return
+ window.open('/spel.html?modus=multi#beheer='+doel.spelerId,'_blank','noopener')
 }
 $('join').onclick=()=>meespeel(volg)
 function teken(){
  punten.length=0
  const c=$('map').getContext('2d'),doel=live.find(p=>p.id===volg)?.positie
  $('join').hidden=!doel
- if(doel)$('join').textContent='Meespelen bij '+live.find(p=>p.id===volg).naam+''
+ if(doel)$('join').textContent='Meespelen bij '+live.find(p=>p.id===volg).naam
  const [x,z]=doel||[0,0],k=doel?2.3:(kaart?.schaal||1.7)
+ c.fillStyle='#0c1724';c.fillRect(0,0,1000,720)
+ c.fillStyle='#25394c'
+ for(let i=12;i<1000;i+=32)for(let j=12;j<720;j+=32)c.fillRect(i,j,2,2)
  c.setTransform(k,0,0,k,500-k*x,360-k*z)
- c.fillStyle='#0a1c1c';c.fillRect(x-100000,z-100000,200000,200000)
  if(kaart){
-  c.strokeStyle='#39544e';c.lineWidth=1.6/k;c.stroke(kaart.weg)
+  c.lineJoin='round'
+  c.strokeStyle='#23394c';c.lineWidth=(doel?26:7)/k;c.stroke(kaart.weg)
+  c.strokeStyle='#496579';c.lineWidth=(doel?4:2)/k;c.stroke(kaart.weg)
  }
  c.resetTransform()
+ const labels=[]
+ c.font='600 25px "Segoe UI",sans-serif'
+ for(const a of $('players').children)a.classList.toggle('selected',a.dataset.id===volg)
  for(const p of live)if(p.positie){
   const u=500+k*(p.positie[0]-x),v=360+k*(p.positie[1]-z)
+  if(u<0||u>1000||v<0||v>720)continue
   punten.push([u,v,p.id])
-  c.beginPath();c.arc(u,v,10,0,7);c.fillStyle=p.id===volg?'#ffbf68':'#cff77d';c.fill()
-  c.font='bold 22px system-ui';c.lineWidth=6;c.strokeStyle='#081919'
-  c.strokeText(p.naam,u+14,v+6);c.fillText(p.naam,u+14,v+6)
+ }
+ const bezet=punten.map(([u,v])=>[u-12,v-12,u+12,v+12])
+ for(const [u,v,id] of punten){
+  const naam=live.find(p=>p.id===id).naam,w=c.measureText(naam).width+22
+  const kleur=id===volg?'#ffcd79':'#65ebc0'
+  c.fillStyle=kleur+'30';c.beginPath();c.arc(u,v,19,0,7);c.fill()
+  c.fillStyle=kleur;c.beginPath();c.arc(u,v,9,0,7);c.fill()
+  // Zoek aan weerszijden vrije ruimte, met voorrang voor de dichtstbijzijnde rij.
+  plaats:for(let i=0;i<18;i++)for(const links of [false,true]){
+   const a=links?u-22-w:u+22,b=v-20+Math.ceil(i/2)*(i%2?46:-46)
+   if(a<4||a+w>996||b<4||b>676||bezet.some(([l,t,r,d])=>a<r+4&&a+w>l-4&&b<d+4&&b+40>t-4))continue
+   bezet.push([a,b,a+w,b+40])
+   c.strokeStyle=kleur+'99';c.lineWidth=2;c.beginPath();c.moveTo(u,v);c.lineTo(links?a+w:a,b+20);c.stroke()
+   labels.push({a,b,w,naam,kleur})
+   break plaats
+  }
+ }
+ for(const {a,b,w,naam,kleur} of labels){
+  c.beginPath();c.roundRect(a,b,w,40,9);c.fillStyle='#112633';c.fill()
+  c.strokeStyle=kleur+'88';c.lineWidth=1.5;c.stroke()
+  c.fillStyle=kleur;c.fillText(naam,a+11,b+29)
  }
 }
 function locatie([x,z]){
@@ -111,14 +139,41 @@ function toon(data){
  $('players').textContent=live.length?'':'Er speelt nu niemand.'
  for(const p of live){
   const a=rij('players',p.naam,p.modus+' · sinds '+tijd(p.start),p.positie?locatie(p.positie)+(p.rijdt?' · rijdt':''):p.modus==='Solo'?'':'Wacht op positie')
+  a.dataset.letter=Array.from(p.naam)[0].toUpperCase()
+  a.dataset.id=p.id
+  const tools=document.createElement('div')
+  tools.className='tools'
+  a.append(tools)
+  if(p.modus==='Multiplayer'){
+   const wijzig=document.createElement('button')
+   wijzig.textContent='Naam wijzigen'
+   wijzig.onclick=async e=>{
+    e.stopPropagation()
+    const naam=prompt('Nieuwe naam voor '+p.naam+' (maximaal 18 tekens)',p.naam)
+    if(naam===null||naam.trim()===p.naam)return
+    wijzig.disabled=true
+    try{
+     const r=await fetch('/beheer-sessie',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:p.id,actie:'hernoem',naam}),redirect:'error',signal:AbortSignal.timeout(15000)})
+     const data=await r.json()
+     bericht(r.ok?'Naam gewijzigd naar '+data.naam+'.':data.error||({401:'Log opnieuw in.',404:'De speler is offline.'})[r.status]||'Wijziging mislukt.')
+    }catch{bericht('Geen bevestiging ontvangen. Controleer de spelerslijst.')}
+    finally{wijzig.disabled=false;haal(true)}
+   }
+   tools.append(wijzig)
+  }
   if(p.positie){
+   a.className='track'
+   a.title='Volg op de kaart'
    a.onclick=()=>{volg=p.id;teken()}
    const knop=document.createElement('button')
    knop.textContent='Meespelen'
+   knop.title='Start bij deze speler'
+   knop.className='play'
    knop.onclick=e=>{e.stopPropagation();meespeel(p.id)}
-   a.append(knop)
+   tools.append(knop)
   }
-   if(p.modus==='Multiplayer')verwijderKnop(a,p,'verwijder','Uit spel zetten',
+   if(p.modus==='Multiplayer')verwijderKnop(tools,p,'verwijder','Uit spel zetten',
     'Deze speler terugsturen naar de lobby? De speler kan daarna opnieuw meedoen. De geschiedenis blijft bewaard.',
     p.naam+' is uit het spel gezet.')
  }

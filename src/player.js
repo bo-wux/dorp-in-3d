@@ -182,15 +182,16 @@ export async function makePlayer(scene,ground,footstep,id="18",local=true,lod="h
  function driveSeat(car,turn,cockpit){
   wegleggen()
   if(root.parent!==car)car.add(root)
-  root.position.set(-.37,0,.102);root.rotation.set(0,Math.PI,0);root.scale.setScalar(.955)
-  root.visible=!cockpit&&!car.userData.verkeersmodel
+  const instap=car.userData.instap
+  root.position.set(-.37,0,instap?.stoel??.102);root.rotation.set(0,Math.PI,0);root.scale.setScalar(instap?.91:.955)
+  root.visible=!cockpit&&(!car.userData.verkeersmodel||car.name==='ferrari')
   expressie(0,0)
   if(skin){skin.seat(turn);return}
   // The original Rocketbox skeleton. Aim each limb in car space
   // from a neutral pose, without modifying the saved walking animation.
   for(const [b,p,q] of seatedRest){b.position.copy(p);b.quaternion.copy(q)}
   root.getWorldQuaternion(orientation)
-  bones.hips.position.set(0,.442,0)
+  bones.hips.position.set(0,instap?.342:.442,0)
   bones.spine.rotateZ(-.105)
   bones.neck.rotateZ(.1)
   bones.head.rotateX(turn*.38)
@@ -245,13 +246,14 @@ export async function makePlayer(scene,ground,footstep,id="18",local=true,lod="h
   root.visible=true;blob.visible=false
   for(const [b,p,q] of seatedRest){b.position.copy(p);b.quaternion.copy(q)}
   const s=(a,b)=>smoothstep(t,a,b)
-  const inside=s(.415,.756),low=s(.32,.615),sit=s(.65,.85)
+  const instap=car.userData.instap
+  const inside=s(.415,.756),low=instap?s(.30,.555):s(.32,.615),sit=s(.65,.85)
   const dip=low*(1-sit)
-  root.position.set(lerp(-1.39-.13*door,-.37,inside),0,lerp(.42-.46*s(.19,.42),.102,s(.42,.73)))
+  root.position.set(lerp((instap?.x??-1.39)-.13*door,-.37,inside),0,instap?lerp(lerp(instap.z,-.04,s(.26,.45)),instap.stoel,s(.45,.73)):lerp(.42-.46*s(.19,.42),.102,s(.42,.73)))
   root.rotation.set(0,lerp(1.98,Math.PI,s(.245,.73)),0)
-  root.scale.setScalar(lerp(1,.955,inside))
+  root.scale.setScalar(lerp(1,instap?.91:.955,inside))
   root.getWorldQuaternion(orientation)
-  bones.hips.position.set(0,.897-.455*low,0)
+  bones.hips.position.set(0,.897-(instap?.555:.455)*low,0)
   bones.spine.rotateZ(.18+.86*dip-.285*sit)
   bones.spine.rotateY(-.33*dip)
   bones.neck.rotateZ(.16*dip+.1*sit)

@@ -1,5 +1,5 @@
+import {naamFout} from './naamfilter.mjs'
 import {writeFileSync,renameSync,mkdirSync,readFileSync,readdirSync,unlinkSync,createWriteStream,existsSync} from 'node:fs'
-import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {randomUUID,createHmac,timingSafeEqual} from 'node:crypto'
 
@@ -55,6 +55,11 @@ export function registratie(){
   actief.set(p,{id:randomUUID(),naam:p.name,modus,start:p.time,tijd:p.time})
   bewaar(p)
  }
+ function hernoem(p,naam){
+  p.name=naam
+  actief.get(p).naam=naam
+  bewaar(p)
+ }
  function stop(p,reden='vertrek'){
   const r=actief.get(p)
   if(!r)return
@@ -73,11 +78,19 @@ export function registratie(){
   for(const [p,r] of actief)if(p.time-r.tijd>=60000)bewaar(p)
  },5000)
  timer.unref()
- function alleen({key,name,einde},reply){
+ function alleen({key,name,einde,poging},reply){
   if(!key){
-   if(typeof name!=='string'||!name.trim()||!/^[\p{L}\p{N} ._-]{1,18}$/u.test(name))return reply(400)
+   const error=naamFout(name)
+   if(error)return reply(400,{error})
+   const geldig=typeof poging==='string'&&/^[a-f0-9]{32}$/.test(poging)
+   if(geldig)for(const [token,p] of solo){
+    if(p.poging===poging&&p.name===name.trim()){
+     p.time=Date.now()
+     return reply(200,{key:token})
+    }
+   }
    if(solo.size>=256)return reply(429)
-   const p={name:name.trim(),time:Date.now()}
+   const p={name:name.trim(),time:Date.now(),poging:geldig?poging:undefined}
    key=randomUUID();solo.set(key,p);start(p,'Solo')
    return reply(200,{key})
   }
@@ -115,7 +128,7 @@ export function registratie(){
  }
  function lees(req,reply){
   if(!toegang(req))return reply(401)
-  const live=Array.from(actief,([p,r])=>({...r,tijd:p.time,positie:p.state?.slice(0,2),rijdt:p.state?.[12]===1}))
+  const live=Array.from(actief,([p,r])=>({...r,spelerId:p.id,tijd:p.time,positie:p.state?.slice(0,2),rijdt:p.state?.[12]===1}))
   const params=new URL(req.url,'http://localhost').searchParams
   if(params.has('live'))return reply(200,{live,fout})
   const zoek=(params.get('zoek')||'').trim().toLowerCase(),modus=params.get('modus')
@@ -136,7 +149,7 @@ export function registratie(){
   try{stats=cijfers?.lees(live)}catch{fout=true}
   reply(200,{live,fout,stats,logboek:pagina(gebeurtenissen,'l'),regels:gebeurtenissen.length,sessies:pagina(lijst,'s'),chat:pagina(berichten,'c'),totaal:lijst.length,aantal:berichten.length})
  }
- return {map,login,toegang,sessieId:p=>actief.get(p)?.id,start,stop,bericht,alleen,lees,sluit(){clearInterval(timer);for(const p of actief.keys())bewaar(p);cijfers?.sluit();uit.end()}}
+ return {map,login,toegang,sessieId:p=>actief.get(p)?.id,start,stop,hernoem,bericht,alleen,lees,sluit(){clearInterval(timer);for(const p of actief.keys())bewaar(p);cijfers?.sluit();uit.end()}}
 }
 
 // Alleen de recente logboeken bevatten namen. De cumulatieve tellers gebruiken
@@ -153,6 +166,12 @@ function spelcijfers(map,historie){
    INSERT INTO spelers VALUES(new.code,1,new.duur) ON CONFLICT(code)
     DO UPDATE SET bezoeken=bezoeken+1, duur=duur+new.duur;
   END;
+  CREATE TRIGGER IF NOT EXISTS hernoemd BEFORE UPDATE OF code ON recent WHEN old.code<>new.code BEGIN
+   UPDATE spelers SET bezoeken=bezoeken-1,duur=duur-old.duur WHERE code=old.code;
+   DELETE FROM spelers WHERE code=old.code AND bezoeken=0;
+   INSERT INTO spelers VALUES(new.code,1,old.duur) ON CONFLICT(code)
+    DO UPDATE SET bezoeken=bezoeken+1,duur=duur+old.duur;
+  END;
   CREATE TRIGGER IF NOT EXISTS langer AFTER UPDATE OF duur ON recent BEGIN
    UPDATE spelers SET duur=duur+new.duur-old.duur WHERE code=new.code;
   END;
@@ -163,7 +182,7 @@ function spelcijfers(map,historie){
  const config=db.prepare('SELECT * FROM instelling').get()
  const code=naam=>createHmac('sha256',config.zout).update(naam.trim().toLowerCase()).digest('hex')
  const update=db.prepare(`INSERT INTO recent VALUES(?,?,?,?) ON CONFLICT(id)
-  DO UPDATE SET duur=excluded.duur,dag=excluded.dag WHERE excluded.duur>recent.duur`)
+  DO UPDATE SET code=excluded.code,duur=max(recent.duur,excluded.duur),dag=excluded.dag WHERE excluded.duur>recent.duur OR excluded.code<>recent.code`)
  const dag=t=>new Date(t).toISOString().slice(0,10)
  const schoon=db.prepare('DELETE FROM recent WHERE dag < ?')
  const opruimen=()=>schoon.run(dag(Date.now()-6*86400000))

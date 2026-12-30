@@ -25,6 +25,8 @@ Je werkt in de overdraagbare, kaartloze editie. Lees [START.md](START.md) en de 
 
 Sluit af met de gemaakte wijzigingen, hoe de gebruiker ze kan bekijken, testresultaten, resterende aannames en de herstelroute. Gebruik bij een vervolgopdracht de vorige overdracht en controleer die tegen de actuele bestanden.
 
-## Engine 1.1.0
+## Engine 1.2.0
+
+Voer bij wijzigingen in beheer of spelersnamen ook `node tools/beheer-test.mjs` uit. Test met twee spelers of een gewijzigde naam direct zichtbaar is en of Meespelen naar de juiste speler leidt.
 
 Lees voor een bestaande wereld de migratiestappen in START.md en opdrachten 21 en 22 in AI-INSTRUCTIES.md. Werk in een aparte kopie. Bewaar eigen correcties en vergelijk bronwijzigingen. Controleer kaartzoeker, rit na een update en selectie van hetzelfde pand in beheer. Gebruik voor een losse maquette de starterskit. Een maquette is geen test van de spelserver.

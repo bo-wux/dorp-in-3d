@@ -1,8 +1,13 @@
+import {naamFout} from './naamfilter.mjs'
 import {lakkleuren,geldigeLak,autokeuzes,carrosserie} from './autobotsing.mjs'
 import {createServer} from 'node:http'
-import {randomUUID} from 'node:crypto'
+import {randomUUID,createHash} from 'node:crypto'
 import {createReadStream, statSync} from 'node:fs'
+import {realpath,readFile,readdir,stat} from 'node:fs/promises'
+import {gunzip} from 'node:zlib'
+import {promisify} from 'node:util'
 import {networkInterfaces} from 'node:os'
+import {pathToFileURL} from 'node:url'
 import {extname} from 'node:path'
 import {carHit} from './impacts.mjs'
 import {freePlace,limit} from './pleinstart.mjs'
@@ -73,24 +78,79 @@ function packet(p,now,hit,delta,refresh,packed){
   record.time=now;record.stamp=q.stamp;record.version=stream.version;record.profile=stream.profile
   if(!last)sent.set(q,record)
  }
- return '{"ids":['+ids.join(',')+'],"updates":['+updates.join(',')+'],"count":'+(ids.length+1)+',"hit":'+JSON.stringify(hit)+',"samen":'+JSON.stringify(samen.ontvang(p,now))+'}'
+ return '{'+(streams.get(p).hernoemd?'"naam":'+JSON.stringify(p.name)+',':'')+'"ids":['+ids.join(',')+'],"updates":['+updates.join(',')+'],"count":'+(ids.length+1)+',"hit":'+JSON.stringify(hit)+',"samen":'+JSON.stringify(samen.ontvang(p,now))+'}'
 }
 const types={'.mp4':'video/mp4','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.wasm':'application/wasm','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.txt':'text/plain; charset=utf-8','.wav':'audio/wav'}
 function prune(){
  // Tijdens het laden en de eerste WebGL-compilatie kan de browser de ping tijdelijk uitstellen.
  const now=Date.now()
- for(const [key,p] of sessions)if(now-p.time>(p.previous?30000:45000)){
+ for(const [key,p] of sessions){
+  const stream=streams.get(p)
+  // Achtergrondtabs worden soms maar eens per minuut wakker. Geef ook
+  // een bevestigde download extra tijd voor de eerste shadercompilatie.
+  const limiet=stream.pauze||(!p.state&&stream.laden)?75000:p.previous?30000:45000
+  if(now-p.time<=limiet)continue
   log?.stop(p,p.state?'timeout':'laadtimeout')
   sessions.delete(key)
  }
 }
 setInterval(prune,3000).unref()
 
+function bestandId(info){
+ return [info.ino,info.size,info.mtimeMs].map(n=>n.toString(36)).join('-')
+}
+// Houd bij een wisseling van de live-symlink elk verzoek binnen één release.
+async function spelMap(){
+ return process.env.SPEL_SITE?pathToFileURL(await realpath(siteMap)+'/'):siteMap
+}
+const inhoudIds=new Map()
+function inhoudId(url,info){
+ const sleutel=bestandId(info)+':'+info.ctimeMs
+ const naam=url.pathname.split('/').pop()
+ const vorig=inhoudIds.get(naam)
+ if(vorig?.sleutel===sleutel)return vorig.id
+ const id=readFile(url).then(data=>createHash('sha256').update(data).digest('hex'))
+ inhoudIds.set(naam,{sleutel,id})
+ id.catch(()=>{if(inhoudIds.get(naam)?.id===id)inhoudIds.delete(naam)})
+ return id
+}
+const uitpakken=promisify(gunzip),scripts=new Map()
+// Een recente wijzigingsdatum bewijst niet dat het script bij de gzip hoort.
+// Controleer een nieuw paar één keer, ook bij gelijktijdige aanmeldingen.
+function controleerScript(bron,info,gz,zip){
+ const versie=[bestandId(info),info.ctimeMs,bestandId(zip),zip.ctimeMs].join(':')
+ const naam=bron.pathname.split('/').pop()
+ const vorig=scripts.get(naam)
+ if(vorig?.versie===versie)return vorig.resultaat
+ const resultaat=Promise.all([readFile(bron),readFile(gz)]).then(async([js,data])=>{
+  if(data.length!==zip.size||js.length!==info.size)return null
+  const inhoud=await uitpakken(data,{maxOutputLength:Math.max(1,js.length)})
+  return inhoud.equals(js)?data:null
+ }).catch(()=>null)
+ scripts.set(naam,{versie,resultaat})
+ return resultaat
+}
+const vast=/^(?:vak|rij)-[\w-]+-[a-f0-9]{16}\.(?:bin|json)$/
 async function handle(req,res){
  const path=req.url.split('?')[0]
  function reply(code,data={}){
   res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'})
   res.end(JSON.stringify(data))
+ }
+ if(path==='/spelbestanden'&&req.method==='GET'){
+  const lijst=Object.create(null)
+  const map=await spelMap()
+  const namen=(await readdir(map)).filter(n=>/^[\w-]+[.](png|jpg|webp|hdr|glb|json|bin)$/.test(n)&&n!=='bouwlaag.json'&&!vast.test(n)&&!/^(zicht|avond-|erf-|hoogte-|lucht-)/.test(n))
+  // Beperk gelijktijdige schijflezingen bij de eerste start.
+  async function lees(){
+   while(namen.length){
+    const n=namen.pop(),url=new URL(n,map)
+    const info=await stat(url).catch(()=>null)
+    if(info?.isFile())lijst[n]=await inhoudId(url,info)
+   }
+  }
+  await Promise.all(Array.from({length:6},lees))
+  return reply(200,lijst)
  }
  if(path.startsWith('/beheer-')&&req.method==='POST'){
   if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return reply(403)
@@ -126,11 +186,25 @@ async function handle(req,res){
   req.setEncoding('utf8')
   for await(const part of req){body+=part;if(body.length>4096)return reply(413)}
   if(path==='/beheer-sessie'){
-   const {id,actie}=JSON.parse(body)
-   if(actie!=='verwijder'||typeof id!=='string'||!id)return reply(400)
+   const {id,actie,naam}=JSON.parse(body)
+   if(!['verwijder','hernoem'].includes(actie)||typeof id!=='string'||!id)return reply(400)
    prune()
    for(const [token,speler] of sessions){
     if(log.sessieId(speler)!==id)continue
+    if(actie==='hernoem'){
+     const error=naamFout(naam)
+     if(error)return reply(400,{error})
+     const nieuw=naam.trim()
+     if([...sessions.values()].some(q=>q!==speler&&q.name.toLowerCase()===nieuw.toLowerCase()))
+      return reply(409,{error:'Die naam is al in gebruik.'})
+     log.hernoem(speler,nieuw)
+     const stream=streams.get(speler)
+     stream.row=null
+     stream.version++
+     stream.profile=(stream.profile||0)+1
+     stream.hernoemd=true
+     return reply(200,{naam:nieuw})
+    }
     speler.time=Date.now()
     log.stop(speler,'beheer')
     sessions.delete(token)
@@ -142,10 +216,12 @@ async function handle(req,res){
    return reply(404)
   }
   if(path==='/solo')return log?log.alleen(JSON.parse(body),reply):reply(503)
-  const {key,name,paint,sport,edition=sport?'sport':'base',avatar,state,stamp,events,horn,ready,compact,delta,refresh,packed,actie,voice,deuken,poging,hervat,overdracht}=JSON.parse(body)
+  const {key,name,paint,sport,edition=sport?'sport':'base',avatar,state,stamp,events,horn,ready,compact,delta,refresh,packed,actie,voice,deuken,poging,hervat,overdracht,pauze,laden}=JSON.parse(body)
   prune()
   if(path==='/join'){
-   if(typeof name!=='string'||!/^[\p{L}\p{N} ._-]{1,18}$/u.test(name)||!name.trim()||
+   const error=naamFout(name)
+   if(error)return reply(400,{error})
+   if(
       !lakkleuren.has(paint)||typeof sport!=='boolean'||!autokeuzes.has(edition)||sport!==(edition==='sport'))return reply(400)
    // Bij verlies van het antwoord mag dezelfde browser de reservering ophalen.
    // Bewaar het eenmalige kenmerk buiten het publieke spelersprofiel.
@@ -193,12 +269,15 @@ async function handle(req,res){
   if(!p)return reply(verwijderd.has(key)?410:401)
   if(path==='/ping'){
    p.time=Date.now()
+   const stream=streams.get(p)
+   stream.pauze=pauze===true
+   stream.laden=!p.state&&(laden===true||ready===true)
    if(ready&&!p.state){
     const slot=freePlace([...sessions.values()].filter(q=>q!==p),p.slot)
     if(slot<0)return reply(409,{error:'Even wachten op een vrije plek op het startterrein.'})
     p.slot=slot
    }
-   return reply(200,{slot:p.slot})
+   return reply(200,{slot:p.slot,naam:stream.hernoemd?p.name:undefined})
   }
   if(path==='/leave'){
    p.time=Date.now()
@@ -222,13 +301,14 @@ async function handle(req,res){
    }else log?.stop(p)
    return reply(200)
   }
-  if(!['18','bo','07','12','urban','milan','finn','joep'].includes(avatar)||!Array.isArray(state)||state.length!==19||state[18]<0||state[18]>1||
+  if(!['18','07','12','urban','milan','finn','joep'].includes(avatar)||!Array.isArray(state)||state.length!==19||state[18]<0||state[18]>1||
     !state.every(v=>Number.isFinite(v)&&Math.abs(v)<10000))return reply(400)
   const [x,z,yaw,speed,cx,cy,cz,rotation,turn,signal,lights,brake,mode,door,lift,duck,wave,air]=state
   if(Math.abs(speed)>200||Math.abs(turn)>2||![0,1,2].includes(mode)||door<0||door>1||
     lift<0||lift>10||duck<0||duck>1||wave<0||wave>15||air<0||air>1)return reply(400)
   const now=Date.now()
   const stream=streams.get(p),beep=Number.isSafeInteger(horn)?horn:0
+  stream.pauze=false
   const at=(Number.isFinite(stamp)&&stamp>=0&&stamp<1e12?stamp:now)+(stream.basis??0)
   // Ontbrekend veld behoudt de schade. Een lege lijst is een reparatie.
   if(deuken!==undefined){
@@ -276,34 +356,40 @@ async function handle(req,res){
  if(!['GET','HEAD'].includes(req.method))return reply(405)
  const file=path==='/'?'index.html':path==='/beheer'?'beheer.html':decodeURIComponent(path.slice(1))
  if(!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(file))return reply(404)
- let url=new URL(file,siteMap),info=statSync(url,{throwIfNoEntry:false})
+ const basis=await spelMap()
+ let url=new URL(file,basis),info=statSync(url,{throwIfNoEntry:false})
  if(!info?.isFile())return reply(404)
  const ext=extname(file)
- const versie=/^(?:vak|rij)-[\w-]+-[a-f0-9]{16}\.(?:bin|json)$/.test(file)
- // Alleen kaartvakken met een inhoudshash houden hun URL voor altijd.
+ const gevraagd=new URLSearchParams(req.url.split('?')[1]).get('bestand')
+ const versie=vast.test(file)||(gevraagd&&/^[.](png|jpg|webp|hdr|glb|json|bin)$/.test(ext)&&
+  gevraagd===await inhoudId(url,info))
  res.setHeader('Cache-Control',versie?'public,max-age=31536000,immutable':ext==='.html'?'no-store':'private, no-cache, must-revalidate')
  if(file==='spel.html'||file==='index.html'){
   const id=[file,'game.js','bouwlaag.json','spelupdate.js'].map(n=>{
-   const f=statSync(new URL(n,siteMap),{bigint:true})
+   const f=statSync(new URL(n,basis),{bigint:true})
    return f.mtimeNs.toString(36)+'-'+f.size.toString(36)
   }).join('.')
   res.setHeader('X-Spelversie',id)
   res.setHeader('Server-Timing','spel;desc="'+id+'"')
  }
+ let script
  // De varianten worden vooraf gemaakt. Geen compressiewerk tijdens /move.
  if(['.json','.bin','.js'].includes(ext)){
   res.setHeader('Vary','Accept-Encoding')
   if((req.headers['accept-encoding']||'').split(',').some(s=>/^gzip$/i.test(s.trim()))){
-   const gz=new URL(file+'.gz',siteMap),zip=statSync(gz,{throwIfNoEntry:false})
+   const gz=new URL(file+'.gz',basis),zip=statSync(gz,{throwIfNoEntry:false})
    if(zip?.isFile()&&zip.mtimeMs>=info.mtimeMs){
-    url=gz;info=zip;res.setHeader('Content-Encoding','gzip')
+    if(ext==='.js')script=await controleerScript(url,info,gz,zip)
+    if(ext!=='.js'||script){
+     url=gz;info=zip;res.setHeader('Content-Encoding','gzip')
+    }
    }
   }
  }
  res.setHeader('Content-Type',types[ext]||'application/octet-stream')
  if(ext!=='.html'&&!versie){
   // Ongewijzigde bestanden zijn hardlinks. Houd gzip en de gewone variant apart.
-  const tag='W/"'+[info.ino,info.size,info.mtimeMs,res.hasHeader('Content-Encoding')?1:0].join('-')+'"'
+  const tag='W/"'+[info.ino,info.size,info.mtimeMs,info.ctimeMs,res.hasHeader('Content-Encoding')?1:0].join('-')+'"'
   res.setHeader('ETag',tag)
   const tags=req.headers['if-none-match']?.split(/\s*,\s*/)
   if(tags?.includes(tag)||tags?.includes('*')){
@@ -325,6 +411,7 @@ async function handle(req,res){
  }
  res.setHeader('Content-Length',range?range.end-range.start+1:info.size)
  if(req.method==='HEAD')return res.end()
+ if(script)return res.end(script)
  const stream=createReadStream(url,range)
  res.on('close',()=>stream.destroy())
  stream.on('error',()=>res.destroy()).pipe(res)

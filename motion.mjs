@@ -5,6 +5,15 @@ const motor=(type,top,tijd,kracht,knik,doel=100)=>({type,top,tijd,kracht,knik,do
 export const motoren={
  base:motor('Turbo',260,3.2,10.251,40),
  sport:motor('Turbo S',260,2.8,11.615,45),
+ turbo:motor('3.0 Turbo',250,5.5,6.417,26),
+ gtr:motor('V6 Twin Turbo',315,2.9,11.020,46),
+ supra:motor('2JZ Twin Turbo',280,4.6,7.265,32),
+ ferrari:motor('4.5 V8',325,3.4,9.468,40),
+ p1:motor('V8 Hybrid',350,2.5,13.764,52),
+ veyron:motor('W16 Super Sport',415,2.5,13.669,54),
+ gemera:motor('Hybrid AWD',385,2.6,12.182,51),
+ amg:motor('4.0 V8 Biturbo',325,3.2,10.023,42),
+ nsx:motor('3.0 V6 VTEC',270,5.9,5.918,26),
  golf:motor('1.4 TSI 125',204,9.1,4.732,16),
  '208':motor('PureTech 100',188,9.9,4.435,16),
  a4:motor('1.8 T quattro',223,8.9,4.626,17),
@@ -122,7 +131,7 @@ function step(state,input,dt){
   // 100 km/h (AUTO ZEITUNG 10/2020). Loose surfaces remain grip limited.
   const brakeGrip=friction*(1+.154*(1-grass-loose)*smooth((grip-.75)/.26))
   const brakeForce=Math.max(Math.min(brakeGrip,brakePressure*11.44),lock*Math.min(friction,6.65))
-  const drag=grass*(.49+.041*v+.002*v*v+.014*Math.max(0,v-11)**2)+loose*(.19+.023*v)
+  const drag=grass*(.49+.041*v+.0017*v*v+.009*Math.max(0,v-11)**2)+loose*(.19+.023*v)
   // The off-road speed limiter is not extra braking power.
   const rolling=weerstand+lerp(drag,Math.min(drag,.72),brakePressure)
   const regen=!accel&&!brake&&!handbrake?1.22:0

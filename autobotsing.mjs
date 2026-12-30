@@ -24,14 +24,24 @@ export const exclusief=new Map([
  ['#f24a62',{naam:'Zonsondergang',effect:5,wrap:true}],
  ['#7142db',{naam:'Noorderlicht',effect:6,wrap:true}],
  ['#20232c',{naam:'Finishvlag',effect:7,wrap:true}],
- ['#9aaec3',{naam:'IJscamo',effect:8,wrap:true}]
+ ['#9aaec3',{naam:'IJscamo',effect:8,wrap:true}],
+ ['#ff641c',{naam:'Magma',effect:9,wrap:true}],
+ ['#122338',{naam:'Neonpuls',effect:10,wrap:true}],
+ ['#f5f0dc',{naam:'Martini Classic',effect:11,wrap:true}],
+ ['#391065',{naam:'Synthwave',effect:12,wrap:true}],
+ ['#075440',{naam:'British Racing',effect:13,wrap:true}]
 ])
 export const geldigeLak=kleur=>lakkleuren.has(kleur)||exclusief.has(kleur)
 export const autokeuzes=new Map([
  ['base','Taycan'],['sport','Taycan Sport'],['golf','Volkswagen Golf 7'],
- ['208','Peugeot 208'],['a4','Audi A4 Avant'],['clio','Renault Clio IV'],['500','Fiat 500']
+ ['208','Peugeot 208'],['a4','Audi A4 Avant'],['clio','Renault Clio IV'],['500','Fiat 500'],
+ ['turbo','Porsche 911 Turbo (930)'],['gtr','Nissan GT-R'],['supra','Toyota Supra Mk4'],['ferrari','Ferrari 458 Italia'],['p1','McLaren P1 GTR'],
+ ['veyron','Bugatti Veyron Super Sport'],['gemera','Koenigsegg Gemera'],
+ ['amg','Mercedes-AMG GT Black Series'],['nsx','Honda NSX (1990)']
 ])
-export const carrosserie=id=>vloot.find(a=>a.model===id)??taycan
+export const sportwagens=[['turbo',1220,4.29,1.78],['gtr',1750,4.67,1.895],['supra',1560,4.52,1.81],['ferrari',1485,4.527,1.937],['p1',1450,4.63,2.01],
+ ['veyron',1915,4.46,1.998],['gemera',1980,4.975,1.99],['amg',1615,4.61,2.02],['nsx',1390,4.43,1.81]].map(type)
+export const carrosserie=id=>sportwagens.find(a=>a.model===id)??vloot.find(a=>a.model===id)??taycan
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 export function afstand(a,x,z){
  const dx=x-a.x,dz=z-a.z,s=Math.sin(a.yaw),c=Math.cos(a.yaw)

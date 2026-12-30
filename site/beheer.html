@@ -17,7 +17,7 @@ button.verwijder:hover,button.verwijder:focus-visible{background:#652d24;color:w
 #statistiek :is(td,th){padding:9px;border-bottom:1px solid #29423d}
 #statistiek :is(td,th):first-child{text-align:left}
 </style>
-<header><div><strong>DORP IN 3D / BEHEER</strong><h1>Speloverzicht</h1></div><button hidden id="exit">Uitloggen</button></header>
+<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></svg><div><strong>DORP IN 3D / BEHEER</strong><h1>Speloverzicht</h1></div></div><button hidden id="exit">Uitloggen</button></header>
 <p id="msg" role="status"></p>
 <p id="controle" role="status">Aanmelding controleren…</p>
 <form hidden id="login"><h2>Inloggen als beheerder</h2><label>Beheersleutel<input id="key" type="password" required autocomplete="off"></label><small>Je blijft op dit apparaat 60 dagen ingelogd.</small><button>Dashboard openen →</button></form>
@@ -33,6 +33,84 @@ button.verwijder:hover,button.verwijder:focus-visible{background:#652d24;color:w
 #dossier{border:0;width:100%;height:80vh;border-radius:12px;background:#102623}
 #straten .row>*{flex:auto}
 @media(max-width:780px){#straten .grid{grid-template-columns:1fr}#adreslijst{max-height:210px}}
+
+:root{color-scheme:dark;--accent:#65ebc0;--line:#293645;--muted:#a1b1c5;scrollbar-color:#405269 transparent;scrollbar-width:thin}
+body{max-width:1440px;padding:26px clamp(14px,3.4vw,56px) 60px;background:#0b111b;color:#eff5ff;font:14px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body>header{gap:10px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{width:46px;height:46px;background:var(--accent);border-radius:14px;padding:9px;color:#0c2830}
+.brand strong{display:block;font-size:10px;letter-spacing:.15em}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.2;letter-spacing:-.04em}
+h2{font-size:18px;letter-spacing:-.025em}
+header h2,#filters h2{margin:0}
+small,footer,p,time{color:var(--muted)}
+strong,b,#statistiek summary,#navigatie a,#pandlink,#events .binnen b{color:var(--accent)}
+section,form{background:#131d2b;border-color:var(--line);border-radius:16px;box-shadow:0 6px 16px #0001}
+#overzicht>section{margin-bottom:18px}
+button,input,select{background:#1d2b3c;border-color:#334356;padding:8px 13px;font-size:13px;font-weight:550;border-radius:8px}
+button:hover,form button,#adreslijst button.actief{background:var(--accent);color:#08231e}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#exit{background:transparent;color:var(--muted)}
+#exit:hover{color:white;border-color:white}
+form button{display:block;margin-top:18px}
+#msg:empty{display:none}
+#navigatie{border-bottom:1px solid var(--line);margin:18px 0 22px;gap:clamp(10px,2.4vw,32px)}
+#navigatie button,#navigatie button[aria-pressed=true]{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:11px 1px;font-size:14px}
+#navigatie button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+#navigatie button:hover{color:white}
+#navigatie a{text-decoration:none;font-weight:600}
+#navigatie a:hover{text-decoration:underline}
+.grid{gap:18px;margin:18px 0}
+.monitor{grid-template-columns:minmax(0,1.52fr) minmax(355px,1fr)}
+.monitor section{padding:16px}
+.monitor header,#statistiek header{margin-bottom:14px;min-height:32px}
+#reset{padding:5px 11px}
+#map{cursor:crosshair;border:1px solid #2b4052}
+#update{display:block;margin-top:10px;font-size:12px}
+#join{margin-top:10px;color:var(--accent);background:#193a39}
+.online{display:flex;flex-direction:column}
+.online h2:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px #65ebc01a;vertical-align:3px;margin:0 10px 0 4px}
+#count{font-size:12px;color:var(--muted)}
+article,#statistiek :is(td,th){border-color:var(--line)}
+#players{flex:1 1 0;height:0;max-height:none;scrollbar-width:thin;padding-right:6px}
+#players article{position:relative;padding:14px 6px 14px 50px;font-size:12px;color:#c1cede;cursor:default}
+#players article:before{content:attr(data-letter);position:absolute;left:5px;top:15px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;font-weight:700;font-size:16px;background:#203e40;color:#77ebcd}
+#players article:nth-child(3n+2):before{color:#9bc8ff;background:#243858}
+#players article:nth-child(3n):before{color:#cfbaff;background:#392f56}
+#players article:hover,#players article.selected{background:#1a293a}
+#players article.track{cursor:pointer}
+#players b{display:block;font-size:15px;color:white}
+#players small{font-size:12px;margin:1px 0 4px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0 -45px}
+.tools button{font-size:12px;padding:6px 7px;margin:0;line-height:1.45}
+.tools button.play{background:#193d3b;color:var(--accent);border-color:#2b5954;order:-1}
+.tools button.play:hover{background:#245650}
+.tools button.verwijder{color:#ffa6ac;border-color:#653944;background:#322430}
+.tools button.verwijder:hover{background:#652d38}
+#cijfers{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#cijfers div{background:#0e1724;border:1px solid #253345;padding:13px 16px}
+#cijfers b{font-size:clamp(20px,2vw,28px);color:#f3f7ff;margin-top:3px}
+#cijfers div:first-child b,#cijfers div:nth-child(3) b{color:var(--accent)}
+#uitleg{max-width:90ch}
+@media(max-width:850px){
+ .grid.monitor{grid-template-columns:1fr}
+ #players{flex:auto;height:auto;max-height:430px}
+ #cijfers{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ body{padding-top:16px}
+ .brand svg{width:35px;height:35px;padding:6px}
+ .brand{gap:9px}
+ .brand strong{font-size:8px}
+ #exit{padding:6px 8px}
+ #navigatie{gap:0;justify-content:space-between;margin:10px 0 14px}
+ #navigatie button,#navigatie button[aria-pressed=true]{font-size:12px}
+ #navigatie a{font-size:12px;margin:0;padding:8px 0}
+ .monitor section,#cijfers div{padding:11px}
+ #cijfers{gap:7px}
+ #cijfers small{font-size:12px}
+ h2{font-size:16px}
+}
 </style>
 <nav id="navigatie" aria-label="Beheeronderdelen"><button aria-pressed="true" data-blad="overzicht">Spelbeheer</button><button data-blad="straten">Stratenkaart</button><button data-blad="huizen">Panden &amp; erven</button><a href="/spel.html" target="_blank" rel="noopener">Spel openen ↗</a></nav>
 <section hidden id="straten">
@@ -125,10 +203,9 @@ el('zoekadres').oninput=el('kiesstraat').onchange=toon
 el('wisstraat').onclick=()=>{el('zoekadres').value=el('kiesstraat').value='';toon()}
 </script>
 <div id="overzicht">
-
 <output id="actieStatus" role="status"></output>
-<div class="grid"><section><header><h2>Live kaart</h2><button id="reset">Hele dorp</button></header><canvas id="map" width="1000" height="720"></canvas><button hidden id="join">Meespelen als Bo · Taycan Sport</button><small id="update"></small></section>
-<section><h2 id="count"></h2><p>Kies een speler om de camera te laten volgen. Alleen multiplayer heeft een kaartpositie.</p><div class="list" id="players"></div></section></div>
+<div class="grid monitor"><section><header><h2>Live kaart</h2><button id="reset">Hele dorp</button></header><canvas id="map" width="1000" height="720"></canvas><button hidden id="join">Meespelen</button><small id="update"></small></section>
+<section class="online"><header><h2>Spelers online</h2><span id="count"></span></header><div class="list" id="players"></div></section></div>
 <section id="statistiek">
 <header><h2>Multiplayerstatistieken</h2><small id="sinds"></small></header>
 <div id="cijfers"></div>
@@ -148,4 +225,4 @@ el('wisstraat').onclick=()=>{el('zoekadres').value=el('kiesstraat').value='';too
 <p>Nieuwste eerst · Bij een time-out of onbekend vertrek zie je het laatste contact. Solospelers verschijnen alleen als ze registratie hebben aangezet.</p>
 <div class="list" id="events"></div><footer id="l"></footer></section>
 <div class="grid"><section><h2>Sessies <b id="total"></b></h2><div class="list" id="sessions"></div><footer id="s"></footer></section><section><h2>Tekstchat <b id="amount"></b></h2><div class="list" id="chat"></div><footer id="c"></footer></section></div>
-</div></main><script type="module" src="/beheer.js?v=65"></script></html>
+</div></main><script type="module" src="/beheer.js?v=67"></script></html>

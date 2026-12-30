@@ -3,7 +3,7 @@ import {herhaalDownload,spelbestand} from './spelverzoek.js'
 import * as T from 'three'
 import {laklaag,cabine} from './autolak.js'
 import {laklicht} from './schemer.js'
-import {vloot} from '../autobotsing.mjs'
+import {vloot,sportwagens} from '../autobotsing.mjs'
 
 // Elk bestand heeft één geïndexeerd model. De wielgroep en het materiaal
 // zitten per hoekpunt in twee bytes. Zo blijft het één tekenopdracht per auto.
@@ -13,7 +13,7 @@ let bestuurders,wux
 // Alleen een geparkeerd object. Zelfde halve maten en traagheidsmoment als de vloot.
 const lengte=4.04,breedte=1.735,massa=1130
 export const fiesta={model:'fiesta',mass:massa,l:lengte/2,w:breedte/2,inertia:massa*(lengte**2+breedte**2)/12}
-export const parkeertypes=[...vloot,fiesta]
+export const parkeertypes=[...vloot,fiesta,...sportwagens]
 const kleuren=[0x235380,0x29679b,0x606a6e,0x972d26,0xdbdddf,0x272c33,0xe6e1d9,0x97b1a6,0xcacdd0,0x282e39,0x9b3632,0x47566c,0x50be39]
 const palet=[0x222327,0xffffff,0x233440,0xb6bec2,0xa51a20,0xccd6d6,0xefa410,0xffbd25,0x626366,0x151516,0x7c8285,0x394044,0x19438d,0x202020].map(c=>new T.Color(c))
 function geometrie(buf){
@@ -38,7 +38,7 @@ function geometrie(buf){
  g.computeBoundingSphere()
  return g
 }
-export async function laadWagens(lees=spelbestand){
+export async function laadWagens(lees=spelbestand,model){
  if(!bestuurders&&typeof document!=='undefined'){
   const laad=pad=>herhaalDownload(()=>new T.TextureLoader().loadAsync(pad))
   ;[bestuurders,wux]=await Promise.all([laad('bestuurders.webp'),laad('wux.png')])
@@ -46,7 +46,7 @@ export async function laadWagens(lees=spelbestand){
   wux.flipY=false
   wux.anisotropy=4
  }
- await Promise.all([...new Set(parkeertypes.flatMap(a=>[a.model,a.model+'-ver']))].map(async naam=>{
+ await Promise.all((model?[model]:[...new Set(parkeertypes.flatMap(a=>[a.model,a.model+'-ver']))]).map(async naam=>{
   if(!modellen.has(naam))modellen.set(naam,geometrie(await lees('wagen-'+naam+'.bin')))
  }))
 }
@@ -63,7 +63,7 @@ function lak(scene,i,assen,banden){
  mat.customProgramCacheKey=()=>scene.userData.surface?'buurtLak2':'proefLak2'
  mat.onBeforeCompile=s=>{
   licht(s)
-  const lenzen={golf:[.641,.64,.079],clio:[.583,.665,.088],a4:[.588,.59,.077],'500':[.435,.598,.073],'208':[.582,.67,.078],fiesta:[.562,.726,.078]}
+  const lenzen={veyron:[.58,.74,.08],gemera:[.62,.76,.08],amg:[.61,.78,.08],nsx:[.46,.72,.07],turbo:[.64,.72,.09],gtr:[.69,.75,.085],supra:[.59,.66,.08],ferrari:[.62,.75,.085],p1:[.55,.76,.08],golf:[.641,.64,.079],clio:[.583,.665,.088],a4:[.588,.59,.077],'500':[.435,.598,.073],'208':[.582,.67,.078],fiesta:[.562,.726,.078]}
   Object.assign(s.uniforms,{koets:{value:koets},assen:{value:assen},stand:{value:stand},lamp:{value:lamp},deuk:{value:deuk},lens:{value:new T.Vector3(...lenzen[model])}})
   if(model==='fiesta')s.uniforms.opdruk={value:wux}
   s.uniforms.spoor={value:new T.Vector2(banden[0].x,banden[2].x)}
@@ -71,7 +71,7 @@ function lak(scene,i,assen,banden){
   s.uniforms.ruitenNat=scene.userData.surface?.wet||{value:0}
   s.uniforms.buitenRegen=scene.userData.surface?.regen||{value:0}
   s.uniforms.donkerBuiten=scene.userData.surface?.dusk||{value:0}
-  const hoogte={golf:1.209,clio:1.135,a4:1.167,'500':1.096,'208':1.193}
+  const hoogte={veyron:.94,gemera:1,amg:1.04,nsx:.91,turbo:1.04,gtr:1.08,supra:.99,ferrari:.95,p1:.91,golf:1.209,clio:1.135,a4:1.167,'500':1.096,'208':1.193}
   s.uniforms.bestuurder={value:new T.Vector2(hoogte[model],(i*.618+.26)%1)}
   const vary='varying vec4 vDeel; varying vec3 blikInAuto;\n'
   s.vertexShader=vary+`
@@ -224,7 +224,7 @@ export function auto(i,scene){
  const root=new T.Group(),mesh=wagenMesh(scene,i)
  root.add(mesh)
  const shade=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({transparent:true,opacity:.46,depthWrite:false,color:0x0c1012}))
- shade.rotation.x=-Math.PI/2;shade.scale.set(vloot[i].w*1.14,vloot[i].l*1.05,1);shade.position.y=.038;root.add(shade)
+ shade.rotation.x=-Math.PI/2;shade.scale.set(parkeertypes[i].w*1.14,parkeertypes[i].l*1.05,1);shade.position.y=.038;root.add(shade)
  const {stand,lamp,deuk}=mesh.material.userData
  return {root,move(a,dt,lights){
   const v=a.los?-Math.sin(a.yaw)*a.vx-Math.cos(a.yaw)*a.vz:a.v

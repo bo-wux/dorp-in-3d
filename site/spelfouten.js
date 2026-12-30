@@ -35,18 +35,19 @@
  }
  window.addEventListener('error',e=>{
   if(e.target===window)meld('Script',e.error,e.filename,e.lineno,e.colno)
-  else if(e.target===script)meld('Spelbestand')
+  else if(e.target===script){knop.hidden=false;meld('Spelbestand')}
  },true)
  window.addEventListener('unhandledrejection',e=>meld('Promise',e.reason))
  window.addEventListener('netwerkfout',e=>meld(e.detail.fase,e.detail.fout))
  const terug=()=>{
+  try{sessionStorage.removeItem('dorp-rit:'+location.pathname)}catch{}
   window.dispatchEvent(new Event('naarlobby'))
   location.replace('/spel.html'+location.search)
  }
  const knop=document.getElementById('herlaad')
  knop.onclick=terug
  // Ook een download die niet afrondt mag de speler niet opsluiten.
- setTimeout(()=>{if(knop.isConnected)knop.hidden=false},45000)
+ setTimeout(()=>{if(!document.getElementById("start").hidden&&document.getElementById("rijden").disabled)knop.hidden=false},45000)
  window.addEventListener('loadfailed',e=>{
   knop.hidden=false
   meld('Opstarten',e.detail)
@@ -55,15 +56,20 @@
  // Behoud de keuze van de speler. Gebruik bij een recente onderbreking
  // alleen in dit tabblad een kleinere beeldbuffer, ook na opnieuw laden.
  const zuinig=()=>{
-  canvas.dataset.herstel='1'
-  try{sessionStorage.setItem('lb-beeldherstel',String(Date.now()+1800000))}catch{}
+  canvas.dataset.herstel=canvas.dataset.herstel?'2':'1'
+  try{
+   sessionStorage.setItem('dorp-beeldherstel',String(Date.now()+1800000))
+   sessionStorage.setItem('dorp-beeldverlies',canvas.dataset.herstel)
+  }catch{}
  }
- try{if(Number(sessionStorage.getItem('lb-beeldherstel'))>Date.now())canvas.dataset.herstel='1'}catch{}
+ try{
+  if(Number(sessionStorage.getItem('dorp-beeldherstel'))>Date.now())
+   canvas.dataset.herstel=sessionStorage.getItem('dorp-beeldverlies')==='2'?'2':'1'
+ }catch{}
  let herstel
  canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault()
   zuinig()
-  window.dispatchEvent(new Event('ritbewaren'))
   meld('WebGL')
   if(herstel)return
   herstel=document.createElement('dialog')
@@ -72,12 +78,14 @@
   opnieuw.textContent='Terug naar de lobby'
   opnieuw.onclick=terug
   herstel.append(tekst)
-  const lobby=document.getElementById('naarLobby')
-  if(lobby&&!lobby.hidden){
+  if(document.getElementById('start')?.hidden){
    const hervat=document.createElement('button')
    hervat.textContent='Rit opnieuw laden'
    hervat.onclick=()=>{
-    window.dispatchEvent(new Event('ritbewaren'))
+    if(!window.dispatchEvent(new CustomEvent('ritbewaren',{detail:'update',cancelable:true}))){
+     tekst.textContent='Rit bewaren is niet gelukt. Wacht op beeldherstel of ga terug naar de lobby.'
+     return
+    }
     location.reload()
    }
    herstel.append(hervat,' ')

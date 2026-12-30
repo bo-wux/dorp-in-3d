@@ -1,14 +1,24 @@
+import {spelbestand} from './spelverzoek.js'
+import {startCache} from './spelcache.js'
 import {speel} from './speel.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 
 const el=id=>document.getElementById(id)
 async function openKaart(){
-const d=await fetch('/bouwlaag.json',{cache:'no-cache'}).then(r=>r.json());d.stijl??={}
+const [d]=await Promise.all([spelbestand('/bouwlaag.json','no-cache'),startCache()]);d.stijl??={}
 const i=d.info, bgt=d.wegdelen?.length
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(48,1,.1,50000)
-const renderer=new T.WebGLRenderer({antialias:true,canvas:el('view')||undefined})
-renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+const view=el('view')
+let renderer
+try{
+ renderer=new T.WebGLRenderer({antialias:!view?.dataset.herstel,canvas:view||undefined})
+}catch(e){
+ if(!view||view.dataset.herstel)throw e
+ view.dataset.herstel='1'
+ renderer=new T.WebGLRenderer({antialias:false,canvas:view})
+}
+if(!el('rijden'))renderer.setPixelRatio(Math.min(2,devicePixelRatio))
 const canvas=renderer.domElement
 canvas.id='view';document.body.prepend(canvas)
 const orbit=new OrbitControls(camera,canvas)
@@ -192,4 +202,4 @@ renderer.setAnimationLoop(()=>{
 })
 
 }
-openKaart().catch(e=>{console.error(e);el('naam').textContent='Laden mislukt · '+e.message})
+openKaart().catch(e=>{window.dispatchEvent(new CustomEvent('loadfailed',{detail:e}));console.error(e);el('naam').textContent='Laden mislukt · '+e.message})

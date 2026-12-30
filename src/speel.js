@@ -2,19 +2,24 @@ import {wegwijzer} from './wegwijzer.js'
 import {maakMelding} from './melden.js'
 import * as T from 'three'
 import {drive,motoren} from '../motion.mjs'
-import {lakkleuren} from '../autobotsing.mjs'
+import {autokeuzes,lakkleuren} from '../autobotsing.mjs'
 import {spelersauto} from './spelersauto.js'
-import {laadWagens} from './buurtauto.js'
+import {naamFout} from '../naamfilter.mjs'
+import {spelverzoek} from './spelverzoek.js'
+import {aanmeldpoging} from './aanmeldpoging.js'
+import {beeld} from './beeld.js'
 import {makePlayer} from './player.js'
 import {soundscape} from './sound.js'
 
 const el=id=>document.getElementById(id)
 const nieuw=()=>({turn:0,yawRate:0,speed:0,throttle:0,brakePressure:0,slip:0,lock:0})
 async function post(pad,data){
- const r=await fetch('/'+pad,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(8000)})
- const j=await r.json()
- if(!r.ok)throw Error(j.error||'Verbinding gestopt ('+r.status+')')
- return j
+ const r=await spelverzoek('/'+pad,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(8000)})
+ if(!r.ok){
+  const j=await r.json().catch(()=>({}))
+  throw Object.assign(Error(j.error||'Verbinding gestopt ('+r.status+')'),{status:r.status})
+ }
+ return r.json()
 }
 function binnen(r,x,z){
  let hit=false
@@ -29,7 +34,7 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
  const canvas=renderer.domElement, sound=soundscape()
  const keys=new Set(),down=(...codes)=>Number(codes.some(c=>keys.has(c)))
  const profiel={},namen=new Map(),onderweg=new Map()
- let voertuig,speler,online,actief=false,lopen=false,auto=nieuw(),x,z,a,cx,cz,ca,snelheid=0,stuk=0,chat,volg=Number(location.hash.split('=')[1])
+ let voertuig,speler,online,actief=false,lopen=false,auto=nieuw(),x,z,a,cx,cz,ca,snelheid=0,stuk=0,chat,volg=Number(location.hash.match(/^#beheer=(\d+)$/)?.[1])
  const start=el('start'),menu=el('kaartmenu'),hud=el('hud')
  let nacht=false,zicht=0
  const hemel=scene.children.find(m=>m.isHemisphereLight)
@@ -54,16 +59,18 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
  el('openm').onclick=()=>kaart(menu.hidden)
  el('stop').onclick=()=>location.href='/'
  for(const b of document.querySelectorAll('[data-code]')){
-  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.code);if(b.dataset.code==='KeyF')stap()}
-  b.onlostpointercapture=()=>keys.delete(b.dataset.code)
+  b.onpointerdown=e=>{try{b.setPointerCapture(e.pointerId)}catch{return}keys.add(b.dataset.code);if(b.dataset.code==='KeyF')stap()}
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.code)
  }
  const vraag=document.createElement('p');hud.append(vraag)
  const bron=d.info.woonplaats
  el('naam').textContent=bron
  el('info').textContent=d.panden.length?d.panden.length+' panden · '+d.wegen.length+' wegvakken':'Vrij oefenterrein zonder kaartgegevens. Importeer een bouwlaag om je eigen buurt te spelen.'
  if(location.search.includes('multi')){el('modus').value='multi';el('speler').value='Gast'+Math.floor(Math.random()*10000)}
+ if(new URLSearchParams(location.search).has('verwijderd'))el('fout').textContent='De beheerder heeft je uit het spel gezet.'
  el('modus').onchange=()=>el('privacy').hidden=el('modus').value!=='multi'
  el('modus').onchange()
+ for(const [id,naam] of autokeuzes)el('auto').add(new Option(naam,id))
  for(const [hex,naam] of lakkleuren)el('lak').add(new Option(naam,hex))
  el('lak').value='#dfbf91'
  const vakken=polygonen(d.grens)
@@ -115,7 +122,7 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
  for(const [n,j] of [...straten].sort())for(const id of ['plek','bestemming'])el(id).add(new Option(n,j))
  for(const id of ['plek','bestemming'])el(id).value='0'
  function plaats(n){
-  ;[cx,cz,ca]=startpunten[n];x=cx;z=cz;a=ca
+  ;[cx,cz,ca]=startpunten[n];x=cx;z=cz;a=ca;snelheid=0
   lopen=false;auto=nieuw();speler.visible(false);voertuig.openDoor?.(0);voertuig.herstel();keys.clear()
  }
  const kaartje=wegwijzer({d,centrum,span,blokken,startpunten,speler:()=>[x,z],
@@ -138,7 +145,7 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   }
  }catch{}
  window.addEventListener('ritbewaren',e=>{
-  if(!actief)return
+  if(!actief||e.detail!=='update')return
   try{
    const rit={gebied,url:location.href,tijd:Date.now(),x,z,a,cx,cz,ca,lopen,zicht,nacht,blik:speler.blik,
     schade:voertuig.deuken,stil:el('sound').textContent==='Geluid aan',overdracht:online?uniek():undefined}
@@ -148,8 +155,11 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   }catch{e.preventDefault()}
  })
  const klok=new T.Clock()
- function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
- resize();window.addEventListener('resize',resize)
+ const meetBeeld=beeld(renderer,camera,el('kwaliteit'))
+ canvas.addEventListener('webglcontextlost',()=>keys.clear())
+ canvas.addEventListener('webglcontextrestored',()=>{if(!actief)renderer.render(scene,camera)})
+ const netwerkfout=(fase,fout)=>window.dispatchEvent(new CustomEvent('netwerkfout',{detail:{fase,fout}}))
+ const aanmelden=gegevens=>aanmeldpoging(post,gegevens,netwerkfout)
  camera.position.copy(centrum).add(new T.Vector3(.2,.82,.84).multiplyScalar(span));camera.lookAt(centrum)
  renderer.render(scene,camera)
  el('rijden').disabled=false
@@ -158,23 +168,24 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   try{
    const edition=el('auto').value
    Object.assign(profiel,{edition,name:el('speler').value.trim(),paint:el('lak').value,sport:edition==='sport'})
-   if(!/^[\p{L}\p{N} ._-]{1,18}$/u.test(profiel.name))throw Error('Kies een spelnaam met 1 tot 18 letters of cijfers.')
-   if(edition!=='base'&&edition!=='sport')await laadWagens()
+   const fout=naamFout(profiel.name)
+   if(fout)throw Error(fout)
    if(speler&&speler.id!==el('avatar').value){scene.remove(speler.root,speler.blob);speler=null}
    speler??=await makePlayer(scene,()=>0,sound.step,el('avatar').value)
    voertuig=await spelersauto(scene,profiel)
    if(el('modus').value==='multi'){
     const aanvraag={...profiel,poging:uniek(),overdracht:hervat?.overdracht}
-    try{online=await post('join',aanvraag)}
+    try{online=await aanmelden(aanvraag)}
     catch(e){
-     if(!hervat?.overdracht)throw e
+     if(!hervat?.overdracht||e.status!==409)throw e
      await new Promise(resolve=>setTimeout(resolve,650))
-     online=await post('join',aanvraag)
+     online=await aanmelden(aanvraag)
     }
    }
    scene.add(voertuig.car)
    plaats((+el('plek').value+(online?.slot||0))%startpunten.length)
    if(hervat){
+    volg=0
     const rit=hervat
     x=rit.x;z=rit.z;a=rit.a;cx=rit.cx;cz=rit.cz;ca=rit.ca
     zicht=rit.zicht;lopen=rit.lopen;snelheid=0
@@ -188,7 +199,7 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
    start.hidden=true;el("tip").hidden=el("touch").hidden=hud.hidden=false;actief=true;klok.start()
    renderer.setAnimationLoop(frame)
    if(online)uitwisselen()
-  }catch(e){hervat=null;el('fout').textContent=e.message;el('rijden').disabled=false;console.error(e)}
+  }catch(e){hervat=null;el('fout').textContent=e.message;el('rijden').disabled=false;if(!naamFout(profiel.name)&&!e.status)console.error(e)}
  }
  if(hervat)el('rijden').click()
  function kaart(open){menu.hidden=!open;keys.clear();if(open)kaartje.open();else document.activeElement?.blur()}
@@ -226,7 +237,9 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
  window.addEventListener('blur',()=>keys.clear())
  canvas.onpointermove=e=>{if(lopen&&e.buttons)speler.look(e.movementX*.005,e.movementY*.005)}
  function frame(){
-  const dt=Math.max(.001,Math.min(.06,klok.getDelta()))
+  const verstreken=klok.getDelta()
+  meetBeeld(verstreken)
+  const dt=Math.max(.001,Math.min(.06,verstreken))
   if(el('melding').open){renderer.render(scene,camera);melding.foto();return}
   const accel=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),steer=down('KeyA','ArrowLeft')-down('KeyD','ArrowRight')
   if(lopen){
@@ -248,32 +261,74 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   }
   voertuig.car.position.set(cx,.018,cz);voertuig.car.rotation.y=ca
   sound(Math.abs(auto.speed),false,0,auto.lock)
-  el('snel').textContent=(lopen?speler.state:Math.round(Math.abs(auto.speed)*3.6)+' km/u')+' · '+bron+(online?' · '+(onderweg.size+1)+' online · Enter chat':'')
+  el('snel').textContent=(lopen?speler.state:Math.round(Math.abs(auto.speed)*3.6)+' km/u')+' · '+bron+(online?' · '+profiel.name+' · '+(onderweg.size+1)+' online · Enter chat':'')
   koplamp.position.set(cx-2.6*Math.sin(ca),.84,cz-2.6*Math.cos(ca))
   koplamp.target.position.set(cx-15*Math.sin(ca),0,cz-15*Math.cos(ca))
   renderer.render(scene,camera)
   melding.foto()
  }
- async function uitwisselen(){
+ let timer,bezig=false,weg=false,poging,storing=false
+ function vertrek(){
+  if(weg)return
+  weg=true;clearTimeout(timer)
   if(!online)return
+  const body=new Blob([JSON.stringify({key:online.key,overdracht})],{type:'application/json'})
+  try{if(navigator.sendBeacon('/leave',body))return}catch{}
+  fetch('/leave',{method:'POST',body,keepalive:true}).catch(()=>{})
+ }
+ function direct(){clearTimeout(timer);uitwisselen()}
+ window.addEventListener('naarlobby',vertrek)
+ window.addEventListener('pagehide',vertrek)
+ window.addEventListener('pageshow',e=>{if(e.persisted){weg=false;direct()}})
+ window.addEventListener('online',direct)
+ document.addEventListener('visibilitychange',()=>{keys.clear();direct()})
+ function eigenNaam(data){
+  if(data.naam)profiel.name=el('speler').value=data.naam
+  if(storing){vraag.textContent='';storing=false}
+ }
+ async function uitwisselen(){
+  if(!online||bezig||weg)return
+  bezig=true
+  let wacht=65
   try{
+   if(poging){
+    online=await aanmelden({...profiel,poging})
+    poging=null
+    if(weg){await post('leave',{key:online.key});return}
+   }
+   if(document.hidden){
+    eigenNaam(await post('ping',{key:online.key,pauze:true}))
+    return
+   }
    const state=[x,z,a,snelheid,cx,0,cz,ca,auto.turn,0,0,auto.brakePressure,lopen?0:1,0,0,0,0,0,0]
    const actie=chat?{chat}:undefined;chat=null
    const data=await post('move',{key:online.key,state,avatar:speler.id,stamp:performance.now(),compact:true,events:true,actie,deuken:voertuig.deuken})
+   eigenNaam(data)
    // Een stilstaande speler blijft aanwezig, ook zonder nieuwe positie.
    const zichtbaar=new Set(data.ids)
    for(const [id,,st,,av,naam,paint,sport,edition,,schade=[]] of data.updates){
     if(id===online.id)continue
-    if(volg===id){volg=0;const [px,pz]=st;plaats(startpunten.reduce((j,r,i)=>Math.hypot(r[0]-px,r[1]-pz)<Math.hypot(startpunten[j][0]-px,startpunten[j][1]-pz)?i:j,0))}
+    if(volg===id){
+     volg=0
+     const [px,pz]=st
+     let beste=Infinity,punt
+     startpunten.forEach(([u,v],i)=>{
+      const afstand=Math.hypot(u-px,v-pz)
+      if(afstand>=5&&afstand<beste){beste=afstand;punt=i}
+     })
+     if(punt!==undefined)plaats(punt)
+     history.replaceState(null,'',location.pathname+location.search)
+    }
     namen.set(id,naam)
-    if(!onderweg.has(id)){
-     const r={};onderweg.set(id,r)
+    if(!onderweg.has(id))onderweg.set(id,{})
+    const r=onderweg.get(id)
+    if(!r.m&&!r.autoLaadt&&!(r.autoWacht>performance.now())){
+     r.autoLaadt=true
      spelersauto(scene,{paint,sport,edition,remote:true},true).then(m=>{
       if(onderweg.get(id)!==r)return
       r.m=m;m.car.position.set(r.st[4],.018,r.st[6]);m.car.rotation.y=r.st[7];scene.add(m.car)
-     }).catch(console.warn)
+     }).catch(()=>{r.autoLaadt=false;r.autoWacht=performance.now()+5000})
     }
-    const r=onderweg.get(id)
     r.st=st
     r.plek=[st[0],st[1]]
     if(r.m){
@@ -287,9 +342,9 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
      r.m.update(st[3]*.07,st[8],st[11]>.2,[0,0,0,0],0,0,.07)
     }
     if(st[12]===0){
-     if(!r.laadt){
+     if(!r.laadt&&!(r.wacht>performance.now())){
       r.laadt=true
-      makePlayer(scene,()=>0,()=>{},av,false,'mid').then(m=>{r.mens=m;if(!onderweg.has(id)){scene.remove(m.root,m.blob)}}).catch(console.warn)
+      makePlayer(scene,()=>0,()=>{},av,false,'mid').then(m=>{r.mens=m;if(onderweg.get(id)!==r)scene.remove(m.root,m.blob)}).catch(()=>{r.laadt=false;r.wacht=performance.now()+5000})
      }
      r.mens?.replay(.07,st[0],st[1],st[2],st[3],0,0,0,0)
     }else r.mens?.visible(false)
@@ -302,8 +357,27 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
    if(!menu.hidden)kaartje.teken()
    if(data.hit)auto.speed*=.3
    for(const m of data.samen.post||[])if(m.tekst){vraag.textContent=(namen.get(m.id)||'Jij')+' · '+m.tekst;clearTimeout(stuk);stuk=setTimeout(()=>vraag.textContent='',4500)}
-   setTimeout(uitwisselen,65)
-  }catch(e){vraag.textContent=e.message+' · Druk Esc om terug te keren';online=null}
+  }catch(e){
+   if(weg)return
+   clearTimeout(stuk)
+   if(e.status===410){
+    online=null
+    location.replace('/spel.html?modus=multi&verwijderd=1')
+    return
+   }
+   if(e.status===401){
+    poging??=uniek()
+    wacht=300
+   }else if(e.status>=400&&e.status<500&&![408,425,429].includes(e.status)){
+    vraag.textContent=e.message+' · Druk Esc om terug te keren'
+    vertrek();online=null
+    return
+   }else wacht=1800
+   if(!storing)netwerkfout('Verbinding',e)
+   storing=true;vraag.textContent='Verbinding herstellen…'
+  }finally{
+   bezig=false
+   if(online&&!weg)timer=setTimeout(uitwisselen,document.hidden?15000:wacht)
+  }
  }
- window.addEventListener('pagehide',()=>{if(online)navigator.sendBeacon('/leave',new Blob([JSON.stringify({key:online.key,overdracht})],{type:'application/json'}))})
 }

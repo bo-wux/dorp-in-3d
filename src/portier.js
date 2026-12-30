@@ -3,6 +3,15 @@ import * as T from 'three'
 // Omtrek in het zijaanzicht [z,y], van dorpel via B-stijl naar voorruit.
 // De zijwand helt boven de raamlijn naar binnen.
 const vormen={
+ veyron:[.96,[[-.82,.22],[.55,.22],[.48,1.15],[-.17,1.15],[-.86,.75]]],
+ gemera:[.97,[[-.95,.26],[.94,.26],[.86,1.26],[-.28,1.25],[-.97,.78]]],
+ amg:[.97,[[-.55,.23],[.76,.23],[.73,1.25],[.03,1.24],[-.63,.8]]],
+ nsx:[.88,[[-.84,.22],[.51,.22],[.53,1.13],[-.27,1.13],[-.87,.74]]],
+ turbo:[.87,[[-.82,.21],[.42,.21],[.47,1.25],[-.21,1.22],[-.82,.82]]],
+ gtr:[.93,[[-.86,.24],[.52,.24],[.62,1.32],[-.11,1.29],[-.86,.91]]],
+ supra:[.89,[[-.8,.22],[.5,.22],[.61,1.21],[-.02,1.19],[-.8,.83]]],
+ ferrari:[.94,[[-.77,.25],[.52,.25],[.55,1.19],[-.16,1.19],[-.83,.77]]],
+ p1:[.96,[[-.89,.25],[.43,.25],[.46,1.17],[-.19,1.17],[-.91,.73]]],
  golf:[.88,[[-.81,.22],[.42,.22],[.54,1.39],[-.12,1.36],[-.81,.93]]],
  '208':[.86,[[-.74,.26],[.22,.26],[.38,1.4],[-.12,1.36],[-.77,.97]]],
  a4:[.87,[[-.84,.23],[.18,.23],[.31,1.37],[-.12,1.36],[-.87,.94]]],
@@ -15,11 +24,14 @@ const vormen={
 export function portier(car,mesh,id){
  const [breedte,vorm]=vormen[id],g=mesh.geometry
  const {position:p,onderdeel:deel}=g.attributes
+ const laag=['ferrari','p1','nsx','amg','veyron','gemera'].includes(id)
+ const voor=Math.min(...vorm.map(v=>v[0])),achter=Math.max(...vorm.map(v=>v[0]))
+ if(laag)car.userData.instap={x:-breedte-.54,z:achter+.13,stoel:id==='p1'?.015:.09}
  const vlakken=vorm.map(([z,y],i)=>{
   const [u,v]=vorm[(i+1)%vorm.length]
   return (x,h,d)=>(u-z)*(h-y)-(v-y)*(d-z)
  })
- vlakken.unshift((x,y)=>-x-breedte+.16+.37*Math.max(0,y-.8))
+ vlakken.unshift((x,y)=>-x-breedte+(laag?.215:.16)+(laag?.56:.37)*Math.max(0,y-(laag?.69:.8)))
  const romp=[],deur=[],sneden=[]
  function waaier(lijst,poly){
   for(let i=2;i<poly.length;i++)lijst.push(poly[0],poly[i-1],poly[i])
@@ -32,7 +44,7 @@ export function portier(car,mesh,id){
  for(let i=0;i<g.index.count;i+=3){
   const [a,b,c]=g.index.array.subarray(i,i+3)
   if(deel.getY(a)||Math.min(p.getX(a),p.getX(b),p.getX(c))>-.3||
-     Math.min(p.getZ(a),p.getZ(b),p.getZ(c))>.56||Math.max(p.getZ(a),p.getZ(b),p.getZ(c))<-.9){
+     Math.min(p.getZ(a),p.getZ(b),p.getZ(c))>achter||Math.max(p.getZ(a),p.getZ(b),p.getZ(c))<voor){
    romp.push(a,b,c);continue
   }
   let poly=[a,b,c]
@@ -97,7 +109,8 @@ export function portier(car,mesh,id){
   blok(cabine,x,1.045,.30,.24,.18,.12)
  }
  return fractie=>{
-  scharnier.rotation.y=-1.108*fractie
-  cabine.visible=bekleding.visible=fractie>.001
+  if(id==='p1'||id==='gemera')scharnier.rotation.set(-1.06*fractie,-.76*fractie,0,'YXZ')
+  else scharnier.rotation.y=-1.108*fractie
+  cabine.visible=bekleding.visible=!['p1','ferrari','amg','gemera'].includes(id)&&fractie>.001
  }
 }

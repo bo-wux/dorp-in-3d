@@ -2,16 +2,14 @@ import {specialeLak} from './specialelak.js'
 import {portier} from './portier.js'
 import {taycan} from './car.js'
 import {auto,laadWagens,deukdiepte} from './buurtauto.js'
-import {vloot} from '../autobotsing.mjs'
+import {parkeertypes as vloot} from './buurtauto.js'
 
-let garage
+const garage=new Map()
 export async function spelersauto(scene,profile,preview=false){
- const index=vloot.findIndex(a=>a.model===profile.edition)
+ const model=profile.edition,index=vloot.findIndex(a=>a.model===model)
  if(index<0)return taycan(profile)
- if(preview){
-  garage??=laadWagens().catch(e=>{garage=null;throw e})
-  await garage
- }
+ if(!garage.has(model))garage.set(model,laadWagens(undefined,model).catch(e=>{garage.delete(model);throw e}))
+ await garage.get(model)
  const {root:car}=auto(index,scene)
  const mesh=car.children[0]
  // De garage en online spelers worden afzonderlijk opgeruimd.
@@ -44,7 +42,7 @@ export async function spelersauto(scene,profile,preview=false){
   get deuken(){return plekken},
   get beschadigd(){return deuk.z>0},
   herstel(){deuk.set(0,0,0);if(plekken.length)plekken=[]},
-  bezet(ja){stand.w=ja?0:1},
+  bezet(ja){stand.w=ja&&profile.edition!=='ferrari'?0:1},
   openDoor,spiegels(){},ruit(){}
  }
 }
