@@ -11,7 +11,10 @@ p.add_argument('--uit',type=Path,help='Nieuwe HTML, standaard naast bouwlaag.jso
 a=p.parse_args()
 bron=Path(a.bron) if a.bron.endswith('.json') else root/'data'/'dorpscans'/a.bron/'bouwlaag.json'
 d=json.loads(bron.read_bytes())
-stijl=json.loads(a.stijl.read_bytes()) if a.stijl else {}
+stijl=d.get('stijl',{})
+if a.stijl:
+    for pid, wijzigingen in json.loads(a.stijl.read_bytes()).items():
+        stijl[pid]={**stijl.get(pid,{}), **wijzigingen}
 ids={b['id']:b for b in d['panden']}
 for pid,keuzes in stijl.items():
     if pid not in ids: p.error('Onbekend pand '+pid)

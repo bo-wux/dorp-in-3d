@@ -2,7 +2,7 @@
 
 Werk je vanuit GitHub? Gebruik de gekloonde map als projectmap. Start eerst het spel volgens stap 1 om de lokale oefenkaart aan te maken. De stappen voor de uitgepakte zip gelden ook voor je clone.
 
-**Met AI bouwen?** Open de uitgepakte map in Codex of een andere programmeeromgeving en kopieer de [startopdracht in AI-INSTRUCTIES.md](AI-INSTRUCTIES.md). Hoofdstuk 9 bevat 15 opdrachten voor losse bouwrondes. Hoofdstuk 10 behandelt de bronnen, bestanden en tests voor auto’s en personages. [AGENTS.md](AGENTS.md) geeft de AI de projectregels. De kaartcontrole werkt met `py -3.12 -X utf8 tools/kaartcontrole.py`.
+**Met AI bouwen?** Open de uitgepakte map in Codex of een andere programmeeromgeving en kopieer de [startopdracht in AI-INSTRUCTIES.md](AI-INSTRUCTIES.md). Hoofdstuk 9 bevat 20 opdrachten voor losse bouwrondes. Hoofdstuk 10 behandelt de bronnen, bestanden en tests voor auto’s en personages. [AGENTS.md](AGENTS.md) geeft de AI de projectregels. De kaartcontrole werkt met `py -3.12 -X utf8 tools/kaartcontrole.py`.
 
 Pak de zip in een nieuwe map uit. De bestaande Langenboom-installatie blijft apart. Voor deze editie is dit het startdocument. De meegeleverde gids beschrijft ook de eerdere demoversie en het oorspronkelijke spel. De voorbeelden met `demo/` en `referentie/` staan alleen in het eerdere starterspakket.
 
@@ -18,6 +18,25 @@ Gebruik [Node.js](https://nodejs.org/) met ingebouwde SQLite. Getest met Node 22
 De server luistert standaard alleen lokaal. De map `site` bevat de publieke spelbestanden. Zet de hoofdmap niet als webroot online. Deel de oorspronkelijke schone zip. Houd `prive/` met sleutel, spelregistratie, meldingen en sessies bij jezelf. Deel evenmin een eigen broncache of de back-up van je kaart.
 
 ## 2. Bouw een buurt en activeer die in het spel
+
+### Begeleid beginnen
+
+Met Python 3.12 en internet maak je een maquette en werklijst zonder je spelkaart te vervangen. Voer in PowerShell vanuit de projectmap de eerste twee regels één keer uit. Gebruik daarna de derde regel per nieuwe buurt. De adresvraag gaat naar PDOK. Vervang het voorbeeldadres en kies een eigen korte naam.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -X utf8 tools/buurt.py "Kerkstraat 1 Mill" --naam buurt-01
+```
+
+Op macOS en Linux gebruik je `python3.12` in plaats van `py -3.12` en `.venv/bin/python` in plaats van `.\.venv\Scripts\python.exe`.
+
+1. Kies het nummer van de juiste treffer. Druk bij twijfel op Enter om te stoppen.
+2. Open `data/dorpscans/buurt-01/index.html`. Controleer een kruising en twee huizen. Vul je bevindingen in `werklijst.md` in.
+3. Lees `START-HIER.md` in dezelfde map. Daar staan de tellingen, aandachtspunten en de importopdracht voor jouw ronde. Volg die als je wilt rijden. Sla de handmatige scan hieronder dan over.
+4. Viel de verbinding weg? Vervang in de derde regel het adres en `--naam buurt-01` samen door `--hervat buurt-01`. Gebruik voor een andere locatie of een nieuwe meting altijd een nieuwe naam.
+
+### Handmatig scannen als alternatief
 
 Voor het scannen heb je [Python 3.12](https://www.python.org/downloads/) en internet nodig. Met een bestaande bouwlaag kun je direct naar de import. Voer de volgende regels in PowerShell uit vanuit de uitgepakte map.
 
@@ -38,7 +57,7 @@ node importeer.mjs data/dorpscans/mill-01/bouwlaag.json
 node start.mjs
 ```
 
-Vernieuw het spel en beheer. Dezelfde gegevens sturen de spelwereld, de startpunten, het kaartmenu, de stratenkaart, de livekaart en de pandviewer aan. Importeer alleen een vertrouwde, door de scanner gemaakte bouwlaag. De inhoud wordt als publiek spelbestand in `site/bouwlaag.json` geplaatst. Een eventueel vorig bestand wordt als `vorige-kaart.json` bewaard. Elke volgende import vervangt deze ene back-up. Bewaar verdere versies zelf buiten de webmap. Gebruik `node importeer.mjs --leeg` voor het oefenterrein.
+Vernieuw het spel en beheer. Dezelfde gegevens sturen de spelwereld, de startpunten, het kaartmenu, de stratenkaart, de livekaart en de pandviewer aan. Importeer alleen een vertrouwde, door de scanner gemaakte bouwlaag. De inhoud wordt als publiek spelbestand in `site/bouwlaag.json` geplaatst. Een eventueel vorig bestand wordt als `vorige-kaart.json` bewaard. De importer maakt daarnaast gedateerde kopieën van de actieve en eerdere kaart in `backups/` als ze bestaan. Voor herstel stop je de proefserver en voer je de getoonde herstelopdracht voor de gewenste versie uit. Start daarna het spel opnieuw. Bewaar alleen de herstelpunten die je nog nodig hebt. Gebruik `node importeer.mjs --leeg` voor het oefenterrein.
 
 Voor een los, zelfstandig HTML-voorbeeld en een bewerkbare werklijst gebruik je desgewenst ook deze opdrachten. Deze stap verandert de actieve spelkaart niet.
 

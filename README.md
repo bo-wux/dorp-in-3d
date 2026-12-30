@@ -24,12 +24,22 @@ node start.mjs
 
 Open [het spel](http://127.0.0.1:18780/) en [beheer](http://127.0.0.1:18780/beheer). De sleutel staat lokaal in `prive/beheer.txt`. Rijd met WASD en stap bij stilstand uit met F. Stop de server met Ctrl+C. Je hebt voor deze proef geen Python of npm-installatie nodig.
 
+## Begeleide buurtproef
+
+Volg [stap 2 in START.md](START.md) om Python klaar te zetten. Start daarna in PowerShell met een eigen adres.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 tools/buurt.py "Kerkstraat 1 Mill" --naam buurt-01
+```
+
+Kies de juiste treffer. Je krijgt een maquette, een werklijst en een rapport met de importopdracht in `data/dorpscans/buurt-01/`. De scan laat je actieve spelkaart ongemoeid. De [vijf praktijkvoorbeelden](PLAYBOOK.md) helpen je daarna een kruising, huis of heel plein uit te werken.
+
 ## Waar ga je verder?
 
 | Ik wil… | Open |
 | --- | --- |
 | Mijn buurt ophalen met Python 3.12 en activeren | [START.md, stap 2](START.md) |
-| De AI een nieuwe taak geven | [15 opdrachten en een testplan](AI-INSTRUCTIES.md) en [projectregels](AGENTS.md) |
+| De AI een nieuwe taak geven | [20 opdrachten en een testplan](AI-INSTRUCTIES.md) en [projectregels](AGENTS.md) |
 | Straten, stoepen en huizen verbeteren | [Skills](skills) en [bouwgids](PLAYBOOK.md) |
 | Een personage of auto toevoegen | [Hoofdstuk 10](AI-INSTRUCTIES.md) en [modelcredits](site/modellen.txt) |
 | De spelcode aanpassen | Bewerk `src/`, voer bij de eerste bouw `npm ci` uit en daarna `npm run build` |

@@ -81,7 +81,10 @@ async function laden(){
 function toon(){
  const s=el('kiesstraat').value,q=el('zoekadres').value.trim().toLowerCase()
  const lijst=adressen.filter(r=>(!s||r[1]===s)&&(!q||(r[0]+' '+r[2]).toLowerCase().includes(q)))
+ const exact=r=>r[0].toLowerCase()===q||r[2]===q
+ if(q)lijst.sort((a,b)=>Number(exact(b))-Number(exact(a)))
  el('adresstatus').textContent=adressen.length?lijst.length+' resultaten · '+new Set(lijst.map(r=>r[2])).size+' panden':'Nog geen panden. Importeer eerst een bouwlaag met de kaartimport.'
+ if(adressen.length&&/\d/.test(q)&&!lijst.some(exact))el('adresstatus').textContent='Geen exacte treffer in deze selectie. De scan koppelt woonadressen. Controleer het straatfilter of zoek op BAG-code. Vergelijkbare resultaten: '+lijst.length
  const vak=el('adreslijst');vak.replaceChildren()
  for(const r of lijst){
   const b=document.createElement('button')

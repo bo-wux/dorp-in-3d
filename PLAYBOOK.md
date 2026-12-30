@@ -1,5 +1,49 @@
 # Je eigen dorp in 3D
 
+**Welke bestanden heb je?** In de spelversie op GitHub en in de engine-zip begin je met [START.md](START.md). De oude voorbeelden met `demo/` en `referentie/` horen bij de losse 3D-starterskit. Voorbeelden met `bouwronde.mjs`, kaartvakken en bestaande woningdossiers beschrijven het oorspronkelijke spel. Gebruik in de engine `tools/buurt.py`, de werklijst en het beheerportaal.
+
+## Vijf lessen uit de bouw van Langenboom
+
+### Een hoekhuis van opzij bekijken
+
+Bij D’n Tip zag ik vanuit de zijstraten delen van het gebouw die vanaf het plein buiten beeld bleven. Voor een goede controle liep ik in het spel voorbij de hoek en keek ik terug.
+
+**Opdracht 16 voor je eigen dorp**
+
+> Bekijk [hoekpand] vanaf de voorkant, vanuit elke zijstraat en schuin terug vanaf voorbij de hoek. Zet de camera echt op een andere plek. Vergelijk met de beschikbare referenties. Noteer per kant wat je ziet, wat je schat en wat verborgen blijft. Werk de vrije zijgevel, garage en toegang uit. Laat de goedgekeurde voorkant intact. Toon voor en na vanuit dezelfde posities.
+
+### Een kruising berijdbaar maken
+
+Op de Dominicanenstraat vroeg ik specifiek om de vluchtheuvel en een wegversmalling. Zo’n ingreep merk je tijdens het rijden. Ook de ruimte tussen het obstakel en de stoeprand moet kloppen.
+
+**Opdracht 17 voor je eigen dorp**
+
+> Controleer bij [kruising] de rijbaan, stoepranden, middengeleider en vrije doorgang aan beide kanten. Baseer de vorm op beschikbare beelden en wegvlakken. Maak zichtbaar wat nog onzeker is. Controleer of de botsingsgrens bij de zichtbare rand ligt. Rijd langzaam vanuit beide richtingen en test ook de afslag met een brede auto.
+
+### Een plein en de tuinen eromheen
+
+Rond de kerk bekeek ik de samenhang tussen hagen, poorten, paadjes en de huizen aan de overkant. Een pad dat achter een hek verdwijnt valt pas op als je het zelf volgt.
+
+**Opdracht 18 voor je eigen dorp**
+
+> Volg bij [plein] de looproute vanaf de overkant tot aan de ingang. Vergelijk bestrating, bomen, hagen, paaltjes, bankjes en aansluitende erven. Plaats gedeelde objecten één keer. Behoud doorgangen en controleer de zichtlijn op ooghoogte. Test de route lopend. Geef aan welke informatie ontbreekt.
+
+### Een tweede buurt toevoegen
+
+Bij de uitbreiding richting Mill moest de aansluiting op de bestaande wereld kloppen. Twee losse scans gebruiken vaak elk een ander middelpunt. Een gewone import vervangt de kaart.
+
+**Opdracht 19 voor je eigen dorp**
+
+> Vergelijk [bestaande kaart] en [nieuwe buurt] eerst zonder import. Lees de RD-oorsprong van beide scans uit de brongegevens. Stop als die ontbreekt. Reken één gedeeld punt na, vergelijk overlappende BAG-codes en controleer wegverbindingen en hoogtes. Maak een samenvoegplan met een herstelstap. Laat beide originele kaarten intact.
+
+### Een trage wereld onderzoeken
+
+Toen de wereld groeide, kreeg ik meldingen dat laden en rondrijden traag werden. Ik wilde weten op welk moment het misging. Dat vraagt om dezelfde rit met verschillende instellingen.
+
+**Opdracht 20 voor je eigen dorp**
+
+> Meet [route] vanaf een koude start en herhaal de rit met dezelfde camera. Noteer apparaat, resolutie, tijd tot de eerste bestuurbare auto, beeldtijd en zichtbare haperingen. Vergelijk solo met twee spelers. Kies één oorzaak en test één wijziging in een proefkopie. Controleer na afloop ook gebouwen in de verte, de terugrit en de bediening op een klein scherm.
+
 Zo is Langenboom gebouwd. Praktijkgids met een eigen proefkaart voor Nederlandse dorpen.
 
 ## Van één weg naar een woonplaats

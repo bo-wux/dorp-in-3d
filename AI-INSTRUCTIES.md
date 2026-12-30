@@ -42,6 +42,8 @@ De lokale skillbestanden kun je direct laten lezen. De originele bouwrondes uit 
 
 ## 3. Van een adres naar een rijdende proef
 
+**Begeleide route.** Volg de installatie in START.md en gebruik `tools/buurt.py` als je samen met de gebruiker één klein gebied maakt. Laat de volledige PDOK-treffer zien. Kies alleen een gecontroleerde exacte match. Het volgnummer kan veranderen. Lees de gegenereerde `START-HIER.md` en bewaar de werklijst in dezelfde scanmap. Een volgende run gebruikt `--hervat` en schrijft bestaande notities niet over. Gebruik bij een omgeving zonder invoermogelijkheid de losse opdrachten hieronder. Voer de twee routes niet onder dezelfde naam uit.
+
 Dit voorbeeld gebruikt Kerkstraat 1 in Mill. De opdrachten zijn voor Windows PowerShell, vanuit de uitgepakte engine. Vervang voor een andere plek ook de code, beide coördinaten en alle verwijzingen naar de rondenaam. Controleer na iedere opdracht de uitvoer. Ga bij een fout geen ontbrekend resultaat simuleren.
 
 ### 3.1 Controleer de uitgangssituatie
@@ -88,7 +90,9 @@ De eerdere Mill-proef had 230 zwaartepunten binnen de grens, 234 getekende gebou
 
 ### 3.3 Importeer, start en herstel
 
-Voer dit uit in de bedoelde proefmap. Stop een eigen testserver vooraf. Bewaar ook een bestaande `vorige-kaart.json` als die nog waarde heeft. De import maakt zelf één terugvalkopie. Deze extra kopie houdt de beginsituatie apart.
+**Let op het verschil tussen het zoekpunt en een woonadres.** PDOK kan een geldig middelpunt vinden dat niet aan een woonadres in de scan is gekoppeld. In de Mill-proef was Kerkstraat 1 het middelpunt. Voor het testen van de pandviewer gebruikten we Kerkstraat 10 met BAG-code `0815100000001867`. Neem bij een nieuwe scan een voorbeeld uit de eigen werklijst. Een gedeeltelijke zoektreffer is geen bewijs dat je het juiste huis hebt. Controleer het volledige adres en de BAG-code in de viewer.
+
+Voer dit uit in de bedoelde proefmap. Stop een eigen testserver vooraf. De import bewaart de actieve en eerdere kaart als die bestaan in `backups/`. Bewaar ook je eigen beginsituatie bij de ronde.
 
 ```powershell
 $ronde = "werk/mill-01"
@@ -104,7 +108,7 @@ Als de werkmap al bestaat, kies een nieuwe rondenaam voor de back-up. Open het a
 
 Test de gekozen straat in de startlijst. Het spel kiest vrije middelpunten van wegsegmenten. Een geselecteerde straat garandeert geen start vóór het gekozen huis. Bij de juiste woning stap je uit en vergelijk je het model met het pand in beheer.
 
-**Herstel bij een verkeerde import.** Stop je proefserver. Gebruik `node importeer.mjs werk/mill-01/voor.json` bij een eerdere gevulde scan. Was de uitgangssituatie het lege oefenterrein, gebruik dan `node importeer.mjs --leeg`. De importer weigert een leeg bestand als gewone kaart. Herhaal de controle en start opnieuw. Een codewijziging vraagt daarnaast afzonderlijk herstel van de broncode en de bundel.
+**Herstel bij een verkeerde import.** Stop je proefserver. Gebruik `node importeer.mjs werk/mill-01/voor.json` bij een eerdere gevulde scan. Was de uitgangssituatie het lege oefenterrein, gebruik dan `node importeer.mjs --leeg`. De importer toont ook herstelopdrachten voor de gedateerde kopieën in `backups/`. Kies de kopie met `actief` voor de situatie direct vóór de laatste import. Herhaal de controle en start opnieuw. Een codewijziging vraagt daarnaast afzonderlijk herstel van de broncode en de bundel.
 
 ## 4. Maak het dorp herkenbaar
 
@@ -148,7 +152,7 @@ Maak buiten `site/` een bestand `stijl.json`. Gebruik de eigen BAG-codes uit de 
 }
 ```
 
-De sleutels `steen` en `dak` bevatten een hexkleur. Alleen bij een geschat model mag ook `hoogte` worden ingevuld, in meter van 1 tot 100. Bewaar de volledige gewenste stijlset. De losse export vervangt zijn stijlset door de opgegeven invoer.
+De sleutels `steen` en `dak` bevatten een hexkleur. Alleen bij een geschat model mag ook `hoogte` worden ingevuld, in meter van 1 tot 100. De export in de engine behoudt de bestaande stijl en vervangt per pand alleen de opgegeven velden. Gebruik steeds de bouwlaag met het recentste handwerk.
 
 ```powershell
 & $py -X utf8 tools/maak.py mill-01 --stijl stijl.json --uit mill-01-kleur.html
@@ -253,7 +257,7 @@ Bewaar een kort verslag buiten de webmap, bijvoorbeeld in `werk/mill-01/OVERDRAC
 [Adres of bestand, gewenste wijziging en controle.]
 ```
 
-Maak voor een deelbare engine een aparte schone uitpakmap. Gebruik de oorspronkelijke distributie als basis en neem alleen bedoelde wijzigingen mee. Controleer de archieflijst op `prive/`, `data/`, `werk/`, sleutels, logs, testfoto’s, persoonlijke correcties, back-ups, `vorige-kaart.json`, `.venv/` en `node_modules/`. Vergeet de basiskaart niet. Alleen `--leeg` uitvoeren laat een kopie van de oude kaart achter. Controleer ook los gegenereerde HTML-bestanden waarin een volledige kaart kan zijn ingebed. Behoud bronvermeldingen en licenties. Test de uiteindelijke zip vanuit een nieuwe map.
+Maak voor een deelbare engine een aparte schone uitpakmap. Gebruik de oorspronkelijke distributie als basis en neem alleen bedoelde wijzigingen mee. Controleer de archieflijst op `backups/`, `prive/`, `data/`, `werk/`, sleutels, logs, testfoto’s, persoonlijke correcties, back-ups, `vorige-kaart.json`, `.venv/` en `node_modules/`. Vergeet de basiskaart niet. Alleen `--leeg` uitvoeren laat een kopie van de oude kaart achter. Controleer ook los gegenereerde HTML-bestanden waarin een volledige kaart kan zijn ingebed. Behoud bronvermeldingen en licenties. Test de uiteindelijke zip vanuit een nieuwe map.
 
 ## 9. Opdrachten om los te kopiëren
 
@@ -330,6 +334,26 @@ Vraag pas daarna om de losse details.
 **15 · Een model opnieuw controleren**
 
 > Vergelijk [model] met [referentie] vanuit dezelfde hoek en op dezelfde afstand. Behoud [wat al klopt]. Herstel alleen [concreet verschil]. Herhaal de proef op korte en grote afstand en in twee spelvensters. Vergelijk laadtijd en beeldtijd met de vorige versie. Geef beelden van vóór en na, de testresultaten, open punten en de stappen om de wijziging terug te draaien.
+
+**16 · Een hoekhuis van opzij bekijken**
+
+> Bekijk [hoekpand] vanaf de voorkant, vanuit elke zijstraat en schuin terug vanaf voorbij de hoek. Zet de camera echt op een andere plek. Vergelijk met de beschikbare referenties. Noteer per kant wat je ziet, wat je schat en wat verborgen blijft. Werk de vrije zijgevel, garage en toegang uit. Laat de goedgekeurde voorkant intact. Toon voor en na vanuit dezelfde posities.
+
+**17 · Een kruising berijdbaar maken**
+
+> Controleer bij [kruising] de rijbaan, stoepranden, middengeleider en vrije doorgang aan beide kanten. Baseer de vorm op beschikbare beelden en wegvlakken. Maak zichtbaar wat nog onzeker is. Controleer of de botsingsgrens bij de zichtbare rand ligt. Rijd langzaam vanuit beide richtingen en test ook de afslag met een brede auto.
+
+**18 · Een plein en de tuinen eromheen**
+
+> Volg bij [plein] de looproute vanaf de overkant tot aan de ingang. Vergelijk bestrating, bomen, hagen, paaltjes, bankjes en aansluitende erven. Plaats gedeelde objecten één keer. Behoud doorgangen en controleer de zichtlijn op ooghoogte. Test de route lopend. Geef aan welke informatie ontbreekt.
+
+**19 · Een tweede buurt toevoegen**
+
+> Vergelijk [bestaande kaart] en [nieuwe buurt] eerst zonder import. Lees de RD-oorsprong van beide scans uit de brongegevens. Stop als die ontbreekt. Reken één gedeeld punt na, vergelijk overlappende BAG-codes en controleer wegverbindingen en hoogtes. Maak een samenvoegplan met een herstelstap. Laat beide originele kaarten intact.
+
+**20 · Een trage wereld onderzoeken**
+
+> Meet [route] vanaf een koude start en herhaal de rit met dezelfde camera. Noteer apparaat, resolutie, tijd tot de eerste bestuurbare auto, beeldtijd en zichtbare haperingen. Vergelijk solo met twee spelers. Kies één oorzaak en test één wijziging in een proefkopie. Controleer na afloop ook gebouwen in de verte, de terugrit en de bediening op een klein scherm.
 
 ## 10. Auto’s en personages toevoegen
 
