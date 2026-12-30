@@ -107,6 +107,11 @@ node start.mjs
 
 Open het spel en controleer na een rit hetzelfde pand via Beheer → Stratenkaart. De maquette en de werklijst zijn momentopnamen. Gebruik een nieuwe naam voor een nieuwe scan.
 """
+    if not (ROOT/'importeer.mjs').exists():
+        tekst = tekst.split('## Zelf rijden')[0]+"""## Verder in de starterskit
+
+Open index.html en gebruik de werklijst. Deze kit heeft geen spelserver. Om te rijden pak je de [game-engine](https://langenboom.wuxai.nl/Dorp-in-3D-Engine.zip) in een nieuwe map uit. Kopieer deze scanmap naar een vrije map onder data/dorpscans/ in de engine en volg START.md vanaf de import. Houd je bronbestanden lokaal.
+"""
     if not status.exists():
         status.write_text(tekst, encoding='utf8')
     print(tekst)

@@ -20,8 +20,17 @@ zon.position.set(-110,160,70)
 scene.add(zon)
 const V=T.Vector3, voorwerpen=[], assen=new T.Group()
 const palet=new Map()
+// Houd de pandviewer per pand selecteerbaar. Bundel in het spel per vak en materiaal.
+const groepen=new Map()
 function voegToe(pos,tint,pand){
   if(!pos.length)return
+  if(pand&&el('rijden')){
+    const sleutel=[Math.floor(pos[0]/96),Math.floor(pos[2]/96),tint].join('/')
+    if(!groepen.has(sleutel))groepen.set(sleutel,{pos:[],tint})
+    const groep=groepen.get(sleutel)
+    for(const n of pos)groep.pos.push(n)
+    return
+  }
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   g.computeVertexNormals()
@@ -98,6 +107,10 @@ for(const p of d.panden){
   const nr=Number(p.id.slice(-3))
   voegToe(muur,stijl.steen||['#d7c4a6','#c7aa91','#dccdb9'][nr%3],p)
   voegToe(dak,stijl.dak||(p.model?['#51616a','#ac5840','#835950','#45515a'][nr%4]:'#f4a037'),p)
+}
+for(const [id,g] of groepen){
+  voegToe(g.pos,g.tint)
+  groepen.delete(id)
 }
 if(el('rijden'))return speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,polygonen,zon,bounds})
 el('naam').textContent=document.title=i.woonplaats+' · 3D'

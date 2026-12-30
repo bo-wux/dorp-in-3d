@@ -3,6 +3,15 @@
 *{box-sizing:border-box}body{margin:0;background:#0b211f;color:#f5fbef;font:16px/1.5 system-ui}canvas{display:block;touch-action:none}aside{position:fixed;left:4vw;top:6vh;max-height:88vh;overflow:auto;width:min(404px,92vw);background:#102927f5;padding:26px;border-radius:20px;box-shadow:0 12px 52px #10292740}h1{font-size:36px;line-height:1.12;letter-spacing:-.04em;margin:12px 0}small,a{color:#cff77d}input,select,button{padding:10px;font:inherit;color:white;background:#234340;border:1px solid #486561;border-radius:9px;min-width:0;width:100%}button{background:#cff77d;color:#102927;cursor:pointer;font-weight:650}button:disabled{opacity:.6}label{flex:1;min-width:0;font-size:14px}.rij,footer{display:flex;gap:12px;margin:12px 0}footer{justify-content:space-between;font-size:14px}p{color:#ccdbd6;font-size:14px}#hud{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#102927ed;border-radius:14px;padding:12px 20px;width:max-content;max-width:95vw;text-align:center}#snel{color:#cff77d}#hud p{margin:2px;font-size:12px}#fout{color:#ffc792}#kaartmenu{position:fixed;right:18px;top:18px;background:#102927ed;padding:12px;border-radius:14px;width:min(400px,90vw)}#mini{width:100%;margin-bottom:10px}#kaartmenu button{margin-top:8px}
 dialog{width:min(540px,95vw);background:#102927;color:white;border:1px solid #476561;border-radius:20px}dialog::backdrop{background:#021516ac}dialog img,textarea{width:100%;display:block;margin:10px 0}textarea{font:inherit}#tip{position:fixed;top:15px;left:15px}#tip button{width:auto;font-size:13px;background:#102927e0;color:white}#touch{display:none}
 @media(pointer:coarse){#touch:not([hidden]){display:flex;position:fixed;bottom:15px;inset-inline:10px;justify-content:space-between}#touch button{width:auto;touch-action:none;user-select:none;opacity:.87}#hud{bottom:83px;font-size:13px}#hud p:empty,#hud p:first-of-type{display:none}#kaartmenu{max-height:80vh;overflow:auto}}
+#kaartmenu{inset:0;margin:auto;width:min(940px,96vw);height:fit-content;max-height:96dvh;overflow:auto;z-index:5;box-shadow:0 12px 70px #0007}
+#kaartmenu:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#kaartmenu>*:not(button){grid-column:1/-1}
+#kaartmenu button{margin:0;font-size:14px}
+.kaartknoppen{display:flex;gap:6px}
+.kaartknoppen button{width:auto;min-width:44px}
+#mini{height:clamp(150px,50dvh,530px);margin:0;border-radius:10px;cursor:grab}
+#mini:active{cursor:grabbing}
+@media(max-width:620px){#kaartmenu:not([hidden]){grid-template-columns:1fr 1fr}#mini{height:36dvh}#kaartmenu small{font-size:12px}}
 </style>
 <canvas id="view"></canvas><aside id="start"><small>DORP IN 3D &nbsp; / &nbsp; VRIJ SPELEN</small><h1 id="naam">Kaart laden…</h1><p id="info"></p>
 <div class="rij"><label>Spelnaam<input id="speler" maxlength="18" value="Bestuurder"></label><label>Spelmodus<select id="modus"><option value="solo">Alleen</option><option value="multi">Multiplayer</option></select></label></div>
@@ -16,5 +25,9 @@ dialog{width:min(540px,95vw);background:#102927;color:white;border:1px solid #47
 <div id="tip" hidden><button id="openm">Kaart</button> <button id="meldActie">Fout melden</button> <button id="licht">Avond</button> <button id="stop">Stoppen</button></div>
 <div id="touch" hidden><div><button data-code="KeyA">←</button> <button data-code="KeyD">→</button></div><button data-code="KeyF">F</button><div><button data-code="KeyS">↓</button> <button data-code="KeyW">↑</button></div></div>
 <dialog id="melding"><form id="meldForm"><strong id="meldPlek"></strong><img id="meldFoto" alt="Spelbeeld"><label>Wat klopt er niet op deze plek?<textarea id="meldTekst" rows="3" maxlength="1200" required autofocus></textarea></label><p>Je beschrijving, spelbeeld en positie worden naar de spelbeheerder gestuurd.</p><output id="meldStatus"></output><footer><button id="meldSluit" type="button">Annuleren</button><button id="meldStuur">Melding versturen</button></footer></form></dialog>
-<div id="kaartmenu"  hidden><canvas width="500" height="420" id="mini"></canvas><select id="bestemming" aria-label="Bestemming"></select><button id="ga">Verplaats naar weg</button><button id="meldMenu">Fout melden</button><button id="sound">Geluid uit</button><button id="terug">Terug naar spel</button></div>
-<script src="game.js" defer></script><script src="spelfouten.js" defer></script></html>
+<div id="kaartmenu"  hidden><div class="kaartknoppen"><button id="zoomUit" aria-label="Uitzoomen">−</button><button id="zoomIn" aria-label="Inzoomen">+</button><button id="focus">Mijn positie</button></div>
+<canvas width="500" height="420" id="mini" aria-label="Kaart. Klik op een straat om een startpunt te kiezen."></canvas>
+<small id="kaartinfo">Groen · jij &nbsp; Oranje · bestemming &nbsp; Blauw · spelers</small>
+<input id="zoek" type="search" placeholder="Zoek een straat of huisnummer" aria-label="Straat of huisnummer" list="adressen"><datalist id="adressen"></datalist>
+<small id="treffer" role="status"></small><select id="bestemming" aria-label="Bestemming"></select><button id="ga">Verplaats naar weg</button><button id="meldMenu">Fout melden</button><button id="sound">Geluid uit</button><button id="terug">Terug naar spel</button></div>
+<script src="spelupdate.js" defer></script><script src="game.js" defer></script><script src="spelfouten.js" defer></script></html>

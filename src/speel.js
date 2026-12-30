@@ -1,3 +1,4 @@
+import {wegwijzer} from './wegwijzer.js'
 import {maakMelding} from './melden.js'
 import * as T from 'three'
 import {drive,motoren} from '../motion.mjs'
@@ -71,8 +72,20 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   for(const [x,z] of r[0])b.expandByPoint(new T.Vector2(x,z))
   return {r,b}
  })
+ // Indexeer contouren eenmaal. Alleen het vak van het testpunt kan raken.
+ const vakkenIndex=new Map()
+ for(const blok of blokken){
+  const {min,max}=blok.b
+  for(let i=Math.floor(min.x/64);i<=Math.floor(max.x/64);i++)
+   for(let j=Math.floor(min.y/64);j<=Math.floor(max.y/64);j++){
+    const id=i+','+j
+    if(!vakkenIndex.has(id))vakkenIndex.set(id,[])
+    vakkenIndex.get(id).push(blok)
+   }
+ }
  function bezet(x,z){
-  return !vakken.some(r=>binnen(r[0],x,z)&&!r.slice(1).some(q=>binnen(q,x,z)))||blokken.some(({b,r})=>x>=b.min.x&&x<=b.max.x&&z>=b.min.y&&z<=b.max.y&&binnen(r[0],x,z)&&!r.slice(1).some(q=>binnen(q,x,z)))
+  const buurt=vakkenIndex.get(Math.floor(x/64)+','+Math.floor(z/64))||[]
+  return !vakken.some(r=>binnen(r[0],x,z)&&!r.slice(1).some(q=>binnen(q,x,z)))||buurt.some(({b,r})=>x>=b.min.x&&x<=b.max.x&&z>=b.min.y&&z<=b.max.y&&binnen(r[0],x,z)&&!r.slice(1).some(q=>binnen(q,x,z)))
  }
  function raakt(x,z,a){
   const s=Math.sin(a),c=Math.cos(a)
@@ -105,16 +118,35 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   ;[cx,cz,ca]=startpunten[n];x=cx;z=cz;a=ca
   lopen=false;auto=nieuw();speler.visible(false);voertuig.openDoor?.(0);voertuig.herstel();keys.clear()
  }
- function mini(){
-  const m=el('mini').getContext('2d'),k=380/span
-  m.fillStyle='#193c36';m.fillRect(0,0,500,420)
-  const punt=(x,z)=>[250+(x-centrum.x)*k,210+(z-centrum.z)*k]
-  m.strokeStyle='#8ba69e';m.lineWidth=2
-  for(const [,r] of d.wegen){m.beginPath();for(const v of r)m.lineTo(...punt(...v));m.stroke()}
-  const stip=(x,z,kleur)=>{m.fillStyle=kleur;m.beginPath();m.arc(...punt(x,z),6,0,7);m.fill()}
-  stip(...startpunten[+el('bestemming').value].slice(0,2),'#ffb25d')
-  stip(x,z,'#c9ff80')
- }
+ const kaartje=wegwijzer({d,centrum,span,blokken,startpunten,speler:()=>[x,z],
+  spelers:()=>Array.from(onderweg.values(),r=>r.plek).filter(Boolean)})
+ const ritKey='dorp-rit:'+location.pathname
+ const uniek=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+ const gebied=JSON.stringify([bron,d.info.code,d.panden.length,d.wegen.length,centrum.x,centrum.z,span,d.panden[0]?.id,d.wegen[0]?.[1]?.[0]])
+ let overdracht,hervat
+ try{
+  const rit=JSON.parse(sessionStorage.getItem(ritKey))
+  sessionStorage.removeItem(ritKey)
+  if(rit&&rit.gebied===gebied&&rit.url===location.href&&Date.now()-rit.tijd<120000&&
+    [rit.x,rit.z,rit.a,rit.cx,rit.cz,rit.ca].every(Number.isFinite)&&!raakt(rit.cx,rit.cz,rit.ca)&&
+    !bezet(rit.x,rit.z)&&Array.isArray(rit.schade)&&rit.schade.length<=6&&
+    rit.schade.every(g=>Array.isArray(g)&&g.length===3&&g.every(Number.isFinite))&&
+    ['auto','lak','avatar','plek','modus'].every(id=>[...el(id).options].some(o=>o.value===rit[id]))){
+   for(const id of ['auto','lak','avatar','plek','modus','speler'])el(id).value=rit[id]
+   el('modus').onchange()
+   hervat=rit
+  }
+ }catch{}
+ window.addEventListener('ritbewaren',e=>{
+  if(!actief)return
+  try{
+   const rit={gebied,url:location.href,tijd:Date.now(),x,z,a,cx,cz,ca,lopen,zicht,nacht,blik:speler.blik,
+    schade:voertuig.deuken,stil:el('sound').textContent==='Geluid aan',overdracht:online?uniek():undefined}
+   for(const id of ['auto','lak','avatar','plek','modus','speler'])rit[id]=el(id).value
+   sessionStorage.setItem(ritKey,JSON.stringify(rit))
+   overdracht=rit.overdracht
+  }catch{e.preventDefault()}
+ })
  const klok=new T.Clock()
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
  resize();window.addEventListener('resize',resize)
@@ -131,17 +163,36 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
    if(speler&&speler.id!==el('avatar').value){scene.remove(speler.root,speler.blob);speler=null}
    speler??=await makePlayer(scene,()=>0,sound.step,el('avatar').value)
    voertuig=await spelersauto(scene,profiel)
-   if(el('modus').value==='multi')online=await post('join',profiel)
+   if(el('modus').value==='multi'){
+    const aanvraag={...profiel,poging:uniek(),overdracht:hervat?.overdracht}
+    try{online=await post('join',aanvraag)}
+    catch(e){
+     if(!hervat?.overdracht)throw e
+     await new Promise(resolve=>setTimeout(resolve,650))
+     online=await post('join',aanvraag)
+    }
+   }
    scene.add(voertuig.car)
    plaats((+el('plek').value+(online?.slot||0))%startpunten.length)
+   if(hervat){
+    const rit=hervat
+    x=rit.x;z=rit.z;a=rit.a;cx=rit.cx;cz=rit.cz;ca=rit.ca
+    zicht=rit.zicht;lopen=rit.lopen;snelheid=0
+    if(lopen){speler.spawn(x,z,a,rit.blik);voertuig.openDoor?.(.65)}
+    for(const deuk of rit.schade)voertuig.deuk(...deuk)
+    if(rit.nacht)el('licht').click()
+    if(rit.stil)el('sound').click()
+    hervat=null
+   }
+   camera.far=600;camera.updateProjectionMatrix()
    start.hidden=true;el("tip").hidden=el("touch").hidden=hud.hidden=false;actief=true;klok.start()
    renderer.setAnimationLoop(frame)
    if(online)uitwisselen()
-  }catch(e){el('fout').textContent=e.message;el('rijden').disabled=false;console.error(e)}
+  }catch(e){hervat=null;el('fout').textContent=e.message;el('rijden').disabled=false;console.error(e)}
  }
- function kaart(open){menu.hidden=!open;keys.clear();if(open)mini()}
- el('bestemming').onchange=mini
- el('ga').onclick=()=>{plaats(+el('bestemming').value);kaart(false)}
+ if(hervat)el('rijden').click()
+ function kaart(open){menu.hidden=!open;keys.clear();if(open)kaartje.open();else document.activeElement?.blur()}
+ el('ga').onclick=()=>{plaats(kaartje.index());kaart(false)}
  el('terug').onclick=()=>kaart(false)
  function stap(){
   if(lopen){
@@ -159,6 +210,7 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   if(!actief||e.repeat)return
   const k=e.code
   if(k==='Escape'){if(!menu.hidden)kaart(false);else location.href='/';return}
+  if(e.target===el('zoek')||e.target===el('bestemming'))return
   if(k==='KeyM'){kaart(menu.hidden);return}
   if(!menu.hidden)return
   keys.add(k)
@@ -207,21 +259,30 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   try{
    const state=[x,z,a,snelheid,cx,0,cz,ca,auto.turn,0,0,auto.brakePressure,lopen?0:1,0,0,0,0,0,0]
    const actie=chat?{chat}:undefined;chat=null
-   const data=await post('move',{key:online.key,state,avatar:speler.id,stamp:performance.now(),compact:true,events:true,actie})
-   const zichtbaar=new Set()
-   for(const [id,,st,,av,naam,paint,sport,edition] of data.updates){
+   const data=await post('move',{key:online.key,state,avatar:speler.id,stamp:performance.now(),compact:true,events:true,actie,deuken:voertuig.deuken})
+   // Een stilstaande speler blijft aanwezig, ook zonder nieuwe positie.
+   const zichtbaar=new Set(data.ids)
+   for(const [id,,st,,av,naam,paint,sport,edition,,schade=[]] of data.updates){
     if(id===online.id)continue
     if(volg===id){volg=0;const [px,pz]=st;plaats(startpunten.reduce((j,r,i)=>Math.hypot(r[0]-px,r[1]-pz)<Math.hypot(startpunten[j][0]-px,startpunten[j][1]-pz)?i:j,0))}
-    zichtbaar.add(id);namen.set(id,naam)
+    namen.set(id,naam)
     if(!onderweg.has(id)){
      const r={};onderweg.set(id,r)
      spelersauto(scene,{paint,sport,edition,remote:true},true).then(m=>{
-      if(!onderweg.has(id))return
-      r.m=m;scene.add(m.car)
+      if(onderweg.get(id)!==r)return
+      r.m=m;m.car.position.set(r.st[4],.018,r.st[6]);m.car.rotation.y=r.st[7];scene.add(m.car)
      }).catch(console.warn)
     }
     const r=onderweg.get(id)
+    r.st=st
+    r.plek=[st[0],st[1]]
     if(r.m){
+     const merk=JSON.stringify(schade)
+     if(merk!==r.schade){
+      r.m.herstel()
+      for(const deuk of schade)r.m.deuk(...deuk)
+      r.schade=merk
+     }
      r.m.car.position.set(st[4],.018,st[6]);r.m.car.rotation.y=st[7]
      r.m.update(st[3]*.07,st[8],st[11]>.2,[0,0,0,0],0,0,.07)
     }
@@ -238,10 +299,11 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
     if(r.mens)scene.remove(r.mens.root,r.mens.blob)
     onderweg.delete(id);namen.delete(id)
    }
+   if(!menu.hidden)kaartje.teken()
    if(data.hit)auto.speed*=.3
    for(const m of data.samen.post||[])if(m.tekst){vraag.textContent=(namen.get(m.id)||'Jij')+' · '+m.tekst;clearTimeout(stuk);stuk=setTimeout(()=>vraag.textContent='',4500)}
    setTimeout(uitwisselen,65)
   }catch(e){vraag.textContent=e.message+' · Druk Esc om terug te keren';online=null}
  }
- window.addEventListener('pagehide',()=>{if(online)navigator.sendBeacon('/leave',new Blob([JSON.stringify({key:online.key})],{type:'application/json'}))})
+ window.addEventListener('pagehide',()=>{if(online)navigator.sendBeacon('/leave',new Blob([JSON.stringify({key:online.key,overdracht})],{type:'application/json'}))})
 }

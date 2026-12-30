@@ -2,6 +2,24 @@
 
 **Welke bestanden heb je?** In de spelversie op GitHub en in de engine-zip begin je met [START.md](START.md). De oude voorbeelden met `demo/` en `referentie/` horen bij de losse 3D-starterskit. Voorbeelden met `bouwronde.mjs`, kaartvakken en bestaande woningdossiers beschrijven het oorspronkelijke spel. Gebruik in de engine `tools/buurt.py`, de werklijst en het beheerportaal.
 
+## Engine 1.1.0 · Een bestaande wereld bijwerken
+
+**Heb je al een dorp?** Bewaar je huidige project en pak de nieuwe engine in een tweede map uit. Test eerst het lege terrein. Kopieer je eigen `site/bouwlaag.json` naar `werk/mijn-dorp.json` in de nieuwe map. Maak de map `werk` eerst aan. Stop je proefserver. Gebruik de Python-omgeving uit START.md voor de controle.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 tools/kaartcontrole.py werk/mijn-dorp.json
+node importeer.mjs werk/mijn-dorp.json
+node start.mjs
+```
+
+Ga alleen verder bij een geslaagde controle. Vergelijk ook eigen wijzigingen in `src/`, het menu en modellen. Neem ze afzonderlijk over en bouw bij bronwijzigingen opnieuw. Behoud de nieuwe `site/game.js` totdat je zelf bouwt. Deel geen `prive/`, scans of back-ups. Een project op basis van een GitHub-template krijgt latere wijzigingen niet vanzelf.
+
+**Zoek een bestemming.** Druk op M, gebruik + en −, het scrollwiel of twee vingers. Sleep om te verschuiven. Met Mijn positie ga je terug naar jezelf, met Hele kaart naar het overzicht. Groen is jouw positie, oranje het gekozen startpunt en blauw een andere speler. Zoek een volledig woonadres of klik op de kaart. Controleer de straat voordat je op Verplaats naar weg drukt. Het dichtstbijzijnde vrije startpunt kan aan de overkant of in een zijstraat liggen.
+
+**Tijdens een update.** De spelpagina controleert elke 30 seconden de lokale server. Als de versie wijzigt, zie je een melding van 15 seconden. Bij een geldige hervatting op dezelfde kaart ga je vanuit stilstand verder met je auto, lak, personage, schade, camera en dag- of avondstand. Je kunt ook te voet terugkomen. Het tijdelijke herstel geldt voor dit tabblad en verloopt na twee minuten. Een nieuwe kaart, een afgesloten browser of een onderbroken verbinding kan een nieuwe start vereisen. Een gewone handmatige refresh is geen opslagfunctie.
+
+**Grotere kaarten.** De engine groepeert de gevels en daken tijdens het spelen per materiaal in vakken van 96 meter. De botsingscontrole zoekt in vakken van 64 meter. De pandviewer houdt de panden afzonderlijk selecteerbaar. Het volledige kaartbestand gaat nog steeds in één keer naar de browser. De lokale streamingbestanden en bebouwing van Langenboom en Mill worden niet meegeleverd.
+
 ## Vijf lessen uit de bouw van Langenboom
 
 ### Een hoekhuis van opzij bekijken

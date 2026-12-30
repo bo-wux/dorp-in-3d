@@ -284,13 +284,18 @@ export async function makePlayer(scene,ground,footstep,id="18",local=true,lod="h
   root.visible=blob.visible=v
   if(local)document.body.classList.toggle('onfoot',v)
  }
- function spawn(x,z,yaw){
+ function spawn(x,z,yaw,blik){
   wegleggen()
   visible(true)
   root.scale.setScalar(1)
   vx=vz=lift=vertical=landing=phase=move=duck=idleTime=waving=air=run=bank=0
   windup=flight=0;vaulting=false;fenceDistance=Infinity
   face=yaw;cameraYaw=yaw;cameraRise=0;first=crouched=false;elevation=.142;distance=compressed=3.92
+  if(blik&&[blik.cameraYaw,blik.elevation,blik.distance].every(Number.isFinite)){
+   cameraYaw=wrap(blik.cameraYaw);elevation=clamp(blik.elevation,-1.47,1.35)
+   distance=compressed=clamp(blik.distance,.72,5.6)
+   first=!!blik.first;crouched=!!blik.crouched
+  }
   root.position.set(x,ground(x,z),z);root.rotation.set(0,yaw+Math.PI,0);visible(true)
  }
  function jump(){
@@ -494,6 +499,7 @@ export async function makePlayer(scene,ground,footstep,id="18",local=true,lod="h
   wave(){if(!lift){crouched=false;waving=waveDuration}},
   get state(){return flight?'In de lucht':crouched?'Gehurkt':sprinting&&Math.hypot(vx,vz)>.43?(Math.hypot(vx,vz)>4?'Sprinten':'Rennen'):move>.2?'Lopen':'Te voet'},
   faceDoor(yaw){face=yaw},
+  get blik(){return {cameraYaw,elevation,distance,first,crouched}},
   get yaw(){return cameraYaw},get worphoek(){return .27-elevation},get grounded(){return !flight&&!windup}
  }
 }

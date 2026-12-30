@@ -23,7 +23,7 @@ function resolveCars(p,now){
   cooldown.get(p).set(q,now+240)
   cooldown.get(q).set(p,now+240)
   for(const [driver,hit] of [[p,pair[0]],[q,pair[1]]]){
-   if(hit)inbox.set(driver,{...hit,id:++sequence,time:now,stamp:driver.stamp,tegen:driver===p?q.id:p.id})
+   if(hit)inbox.set(driver,{...hit,id:++sequence,time:now,stamp:driver.stamp-(streams.get(driver).basis??0),tegen:driver===p?q.id:p.id})
   }
  }
 }
@@ -142,7 +142,7 @@ async function handle(req,res){
    return reply(404)
   }
   if(path==='/solo')return log?log.alleen(JSON.parse(body),reply):reply(503)
-  const {key,name,paint,sport,edition=sport?'sport':'base',avatar,state,stamp,events,horn,ready,compact,delta,refresh,packed,actie,voice,deuken,poging,hervat}=JSON.parse(body)
+  const {key,name,paint,sport,edition=sport?'sport':'base',avatar,state,stamp,events,horn,ready,compact,delta,refresh,packed,actie,voice,deuken,poging,hervat,overdracht}=JSON.parse(body)
   prune()
   if(path==='/join'){
    if(typeof name!=='string'||!/^[\p{L}\p{N} ._-]{1,18}$/u.test(name)||!name.trim()||
@@ -151,8 +151,17 @@ async function handle(req,res){
    // Bewaar het eenmalige kenmerk buiten het publieke spelersprofiel.
    const geldig=typeof poging==='string'&&/^[a-f0-9]{32}$/.test(poging)
    if(geldig)for(const [token,p] of sessions){
-    if(p.state||p.name.toLowerCase()!==name.trim().toLowerCase())continue
+    if(p.name.toLowerCase()!==name.trim().toLowerCase())continue
     const stream=streams.get(p)
+    if(p.state){
+     // Alleen de vertrekkende pagina kan een eenmalige overdracht klaarzetten.
+     // Houd het spelersobject, de stoel en de zichtbare auto in de wereld.
+     if(!stream.overdracht||stream.overdracht!==overdracht||p.edition!==edition)continue
+     if(stream.poging&&stream.poging!==poging)continue
+     stream.poging=poging
+     p.time=Date.now()
+     return reply(200,{key:token,slot:p.slot,bo:true,id:p.id})
+    }
     if(stream.poging===poging&&p.edition===edition&&p.paint===paint){
      p.time=Date.now()
      return reply(200,{key:token,slot:p.slot,bo:true,id:p.id})
@@ -191,15 +200,36 @@ async function handle(req,res){
    }
    return reply(200,{slot:p.slot})
   }
-  if(path==='/leave'){p.time=Date.now();log?.stop(p);sessions.delete(key);return reply(200)}
+  if(path==='/leave'){
+   p.time=Date.now()
+   sessions.delete(key)
+   if(p.state&&typeof overdracht==='string'&&/^[a-f0-9]{32}$/.test(overdracht)){
+    const stream=streams.get(p)
+    // De nieuwe pagina begint met een nieuwe performance.now()-klok.
+    // Andere spelers verwachten oplopende tijdstempels voor hetzelfde id.
+    p.previous=undefined
+    p.state[3]=0
+    p.stamp++
+    stream.basis=p.stamp+1000
+    stream.overdracht=overdracht
+    stream.poging=undefined
+    stream.sent=new WeakMap()
+    stream.version++
+    stream.row=stream.motion=stream.packed=null
+    stream.reis=stream.duur=0
+    inbox.delete(p)
+    sessions.set(randomUUID(),p)
+   }else log?.stop(p)
+   return reply(200)
+  }
   if(!['18','bo','07','12','urban','milan','finn','joep'].includes(avatar)||!Array.isArray(state)||state.length!==19||state[18]<0||state[18]>1||
     !state.every(v=>Number.isFinite(v)&&Math.abs(v)<10000))return reply(400)
   const [x,z,yaw,speed,cx,cy,cz,rotation,turn,signal,lights,brake,mode,door,lift,duck,wave,air]=state
   if(Math.abs(speed)>200||Math.abs(turn)>2||![0,1,2].includes(mode)||door<0||door>1||
     lift<0||lift>10||duck<0||duck>1||wave<0||wave>15||air<0||air>1)return reply(400)
   const now=Date.now()
-  const at=Number.isFinite(stamp)&&stamp>=0&&stamp<1e12?stamp:now
   const stream=streams.get(p),beep=Number.isSafeInteger(horn)?horn:0
+  const at=(Number.isFinite(stamp)&&stamp>=0&&stamp<1e12?stamp:now)+(stream.basis??0)
   // Ontbrekend veld behoudt de schade. Een lege lijst is een reparatie.
   if(deuken!==undefined){
    const taycan=p.edition==='base'||p.edition==='sport'
@@ -215,7 +245,8 @@ async function handle(req,res){
   }
   if(p.stamp!==at||actie||stream.seat){
    stream.poging=undefined
-   p.previous=p.state&&{stamp:p.stamp,state:p.state}
+   p.previous=!stream.overdracht&&p.state?{stamp:p.stamp,state:p.state}:undefined
+   stream.overdracht=undefined
    stream.duur=p.previous?at-p.previous.stamp:0
    stream.reis=p.previous?Math.min(45,Math.hypot(cx-p.previous.state[4],cz-p.previous.state[6])):0
    const changedPaint=paint!==p.paint&&geldigeLak(paint)
@@ -249,7 +280,16 @@ async function handle(req,res){
  if(!info?.isFile())return reply(404)
  const ext=extname(file)
  const versie=/^(?:vak|rij)-[\w-]+-[a-f0-9]{16}\.(?:bin|json)$/.test(file)
- res.setHeader('Cache-Control',versie?'public,max-age=31536000,immutable':/^\.(html|js|css|mjs)$/.test(ext)?'no-cache':'private,max-age=3600')
+ // Alleen kaartvakken met een inhoudshash houden hun URL voor altijd.
+ res.setHeader('Cache-Control',versie?'public,max-age=31536000,immutable':ext==='.html'?'no-store':'private, no-cache, must-revalidate')
+ if(file==='spel.html'||file==='index.html'){
+  const id=[file,'game.js','bouwlaag.json','spelupdate.js'].map(n=>{
+   const f=statSync(new URL(n,siteMap),{bigint:true})
+   return f.mtimeNs.toString(36)+'-'+f.size.toString(36)
+  }).join('.')
+  res.setHeader('X-Spelversie',id)
+  res.setHeader('Server-Timing','spel;desc="'+id+'"')
+ }
  // De varianten worden vooraf gemaakt. Geen compressiewerk tijdens /move.
  if(['.json','.bin','.js'].includes(ext)){
   res.setHeader('Vary','Accept-Encoding')
@@ -261,6 +301,16 @@ async function handle(req,res){
   }
  }
  res.setHeader('Content-Type',types[ext]||'application/octet-stream')
+ if(ext!=='.html'&&!versie){
+  // Ongewijzigde bestanden zijn hardlinks. Houd gzip en de gewone variant apart.
+  const tag='W/"'+[info.ino,info.size,info.mtimeMs,res.hasHeader('Content-Encoding')?1:0].join('-')+'"'
+  res.setHeader('ETag',tag)
+  const tags=req.headers['if-none-match']?.split(/\s*,\s*/)
+  if(tags?.includes(tag)||tags?.includes('*')){
+   res.statusCode=304
+   return res.end()
+  }
+ }
  let range
  if(ext==='.mp4'){
   res.setHeader('Accept-Ranges','bytes')

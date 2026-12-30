@@ -24,3 +24,7 @@ Je werkt in de overdraagbare, kaartloze editie. Lees [START.md](START.md) en de 
 7. Test wat je verandert. Rapporteer per test **geslaagd**, **mislukt** of **niet uitgevoerd** met het bewijs. Een geldig JSON-bestand bewijst geen correcte gevel. Een geopende webpagina bewijst geen werkende rit.
 
 Sluit af met de gemaakte wijzigingen, hoe de gebruiker ze kan bekijken, testresultaten, resterende aannames en de herstelroute. Gebruik bij een vervolgopdracht de vorige overdracht en controleer die tegen de actuele bestanden.
+
+## Engine 1.1.0
+
+Lees voor een bestaande wereld de migratiestappen in START.md en opdrachten 21 en 22 in AI-INSTRUCTIES.md. Werk in een aparte kopie. Bewaar eigen correcties en vergelijk bronwijzigingen. Controleer kaartzoeker, rit na een update en selectie van hetzelfde pand in beheer. Gebruik voor een losse maquette de starterskit. Een maquette is geen test van de spelserver.

@@ -355,6 +355,14 @@ Vraag pas daarna om de losse details.
 
 > Meet [route] vanaf een koude start en herhaal de rit met dezelfde camera. Noteer apparaat, resolutie, tijd tot de eerste bestuurbare auto, beeldtijd en zichtbare haperingen. Vergelijk solo met twee spelers. Kies één oorzaak en test één wijziging in een proefkopie. Controleer na afloop ook gebouwen in de verte, de terugrit en de bediening op een klein scherm.
 
+**21 · Een bestaand dorp naar engine 1.1.0 overzetten**
+
+> Lees START.md en vergelijk mijn map met de nieuwe release. Werk in een tweede map. Inventariseer kaart, stijlen, bronwijzigingen, modellen en menu’s. Valideer een kopie van mijn bouwlaag vóór de import. Zet handwerk gericht over, zonder oude bundel of beheersleutel. Test rijden, uitstappen, kaartzoom en een exact adres in beheer. Bewaar de oude map als herstelpunt. Rapporteer conflicten, verschillen en overgeslagen tests.
+
+**22 · Een update tijdens multiplayer testen**
+
+> Open twee spelvensters in een geïsoleerde proefmap. Noteer spelersnummers, voertuig, lak, zicht, locatie en dagstand. Laat één persoon uitstappen. Wijzig de wijzigingstijd van site/game.js in de proefmap. Wacht tot de update en het aftellen voorbij zijn. Controleer per tabblad of de speler op dezelfde plek terugkomt, de auto stilstaat en er geen dubbel spelersnummer is. Test daarna een afwijkende kaart en een ongeldige bestemming. Deel geen sessiesleutels of opslaginhoud.
+
 ## 10. Auto’s en personages toevoegen
 
 Gebruik dit hoofdstuk ook als je alleen een ander voertuig of personage wilt. Een nieuwe kaartscan is daarvoor overbodig. Maak een kopie van de engine en test eerst de meegeleverde modellen op het oefenterrein. Kies één nieuw model per ronde en noteer welke bestaande keuze als vergelijking dient.
@@ -427,3 +435,12 @@ Volg hoofdstuk 5 voor de ontwikkelkopie. Bewerk de bron in `src/`, bouw met `npm
 
 Lever een overzicht van gewijzigde bestanden, bijgewerkte credits, beelden van vóór en na, meetwaarden en een herstelroute. Meld per test geslaagd, mislukt of niet uitgevoerd. Verpak alleen de goedgekeurde spelbestanden. Pak de nieuwe zip in een schone map uit en herhaal de modelkeuze en proefrit voordat je het pakket deelt.
 
+
+
+## 11. Kaart en spelupdates controleren
+
+- Controleer bij kaartwijzigingen zowel `src/kaartbeeld.mjs` (zoomen, slepen en aanwijzen) als `src/wegwijzer.js` (adressen, startpunten, kleuren). Controleer de werking op een smal scherm en na draaien. Test ook het lege oefenterrein.
+- Houd de bundeling per vak in `src/kaart.js` gescheiden van het selecteren in de pandviewer. Meet de eerste rit en de terugweg. Controleer bij een gevel die over een vakgrens loopt beide kanten op botsingen.
+- De server geeft de paginaversie via X-Spelversie en Server-Timing door. Controleer de HTML, game.js, bouwlaag.json en spelupdate.js in dezelfde installatie. Een wijziging van alleen een model activeert geen automatische update. Bouw dan ook de bundel opnieuw.
+- Het herstel in `src/speel.js` gebruikt tijdelijk sessionStorage en de overdracht op de server. Bewaar geen beheersleutels of multiplayer-sessiesleutels in die opslag. Sluit een open meldformulier af voordat je het hervatten test.
+- De starterskit bevat de losse maquette. Gebruik voor rijden, de interactieve spelkaart en sessieherstel de engine. Registreer voor elk onderdeel wat je daadwerkelijk hebt getest.
