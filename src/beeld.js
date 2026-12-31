@@ -22,14 +22,15 @@ export function beeld(renderer,camera,keuze){
  window.addEventListener('resize',resize)
  canvas.addEventListener('webglcontextrestored',resize)
  resize()
- return dt=>{
+ return (dt,snelheid=0)=>{
   if(keuze.value!=='auto'||document.hidden||dt>.25){tijd=frames=0;return}
   tijd+=dt;frames++
   if(tijd<4)return
   const fps=frames/tijd,oud=schaal
   tijd=frames=0
   if(fps<30)schaal=Math.max(.55,schaal-.15)
-  else if(fps>52)schaal=Math.min(1,schaal+.1)
+  // Stel het opschalen van de tekenbuffer uit tot onder 90 km/u.
+  else if(fps>52&&Math.abs(snelheid)<25)schaal=Math.min(1,schaal+.1)
   if(oud!==schaal)resize()
  }
 }

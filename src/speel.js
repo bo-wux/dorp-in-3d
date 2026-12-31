@@ -259,7 +259,7 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
  function frame(){
   const verstreken=klok.getDelta()
   if(document.hidden||renderer.getContext().isContextLost())return
-  meetBeeld(verstreken)
+  meetBeeld(verstreken,lopen?0:auto.speed)
   const dt=Math.max(.001,Math.min(.06,verstreken))
   tekenSpelers(performance.now(),dt)
   if(el('melding').open){renderer.render(scene,camera);melding.foto();return}

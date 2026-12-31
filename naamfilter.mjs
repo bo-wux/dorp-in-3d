@@ -1,5 +1,5 @@
 const woorden = `
- hitler pies poep
+ hitler pies poep kak
  kanker tyfus tiefus typhus tering klere kolere cholera pokken pestlijer pestkop
  covid corona aids ebola syfilis gonorroe chlamydia lepra tuberculose leukemie
  kut lul klootzak klote eikel hoer slet trut klojo rotzak zakkenwasser bitch fuck shit dickhead asshole

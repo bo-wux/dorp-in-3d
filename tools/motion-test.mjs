@@ -75,6 +75,8 @@ for(const fps of [30,60,144]){
  assert.equal(stil.speed,0)
  assert(stil.wheelspin>.99&&stil.brakePressure>.3&&stil.lock===0)
  assert.equal(advance(stil,1,{},dt).speed,0)
+ const vertrek=advance(stil,.3,{accel:1},dt)
+ assert(vertrek.speed>0&&vertrek.wheelspin>.35&&vertrek.yawRate===0)
  const weg=advance(stil,1,{accel:1},dt)
  assert(weg.speed>5&&weg.wheelspin===0)
  assert.equal(advance(stil,.15,{accel:-1},dt).speed,0)
@@ -82,6 +84,24 @@ for(const fps of [30,60,144]){
  const achteruit=advance({...rest,speed:-4},.2,beide,dt)
  assert(achteruit.speed<0&&achteruit.wheelspin===0)
  for(const steer of [-1,1]){
+  // De achterkant breekt uit en de auto beschrijft een kleine cirkel.
+  const rond={...beide,steer}
+  const donut=advance(stil,2,rond,dt)
+  const straal=s=>s.speed/Math.abs(s.yawRate)
+  assert(steer*donut.yawRate>1.5&&steer*donut.slip<-.5)
+  assert(straal(donut)>1&&straal(donut)<2.5&&donut.wheelspin>.95)
+  assert.equal(advance(donut,1.5,beide,dt).speed,0)
+  // LT doseren, helemaal loslaten en weer aantrekken onder vol gas.
+  const half=advance(donut,1,{...rond,accel:.5},dt)
+  const ruim=advance(half,5,{accel:1,steer},dt)
+  assert(donut.speed<half.speed&&half.speed<ruim.speed)
+  assert(straal(donut)<straal(half)&&straal(half)<straal(ruim))
+  assert(ruim.wheelspin>.6&&steer*ruim.slip<-.35&&steer*ruim.yawRate>.8)
+  assert(straal(advance(ruim,1.5,rond,dt))<2.5)
+  const recht=advance(ruim,1,{accel:1},dt)
+  assert(recht.speed>ruim.speed&&recht.wheelspin===0&&Math.abs(recht.slip)<.04)
+  assert.equal(advance(ruim,.1,{...rond,handbrake:true},dt).wheelspin,0)
+  assert(advance(donut,1,{...rond,steer:-steer},dt).yawRate*steer<0)
   const drift=advance({...rest,speed:15},.85,{...beide,steer},dt)
   assert(drift.speed>8&&drift.speed<15&&steer*drift.slip<-.25)
   const herstel=advance(drift,1.5,{},dt)

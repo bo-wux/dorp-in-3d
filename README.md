@@ -2,13 +2,19 @@
 
 Bouw je eigen straat met openbare Nederlandse kaartgegevens en rijd er in je browser doorheen. **Dorp in 3D** is de basis van [GTA Langenboom](https://langenboom.wuxai.nl/), met een leeg oefenterrein voor je eerste rit. Daarna kies je zelf welk dorp je importeert.
 
-**[Download de engine](https://langenboom.wuxai.nl/Dorp-in-3D-Engine.zip?v=1.2.2)** · [Maak je eigen GitHub-project](https://github.com/bo-wux/dorp-in-3d/generate) · [Bekijk de bouwgids met beelden](https://langenboom.wuxai.nl/zelf-bouwen.html)
+**[Download de engine](https://github.com/bo-wux/dorp-in-3d/archive/refs/heads/main.zip)** · [Maak je eigen GitHub-project](https://github.com/bo-wux/dorp-in-3d/generate) · [Bekijk de bouwgids met beelden](https://langenboom.wuxai.nl/zelf-bouwen.html)
 
 ![Een rode sportwagen nadert een kruising in de Voorbeeldbuurt](docs/voorbeeldrit.jpg)
 
 *Een rit in versie 1.2.0 op een fictieve testkaart. De voorbeeldstraat en de uitgewerkte kaart van Langenboom zitten niet in de download.*
 
-## Nieuw in 1.2.2
+## Nieuw in 1.2.3
+
+Bij **Automatisch** wacht de engine met het verhogen van de resolutie tot je langzamer rijdt dan 90 km/u. Bij een lage beeldsnelheid kan de resolutie ook tijdens een snelle rit omlaag. Test dit met `node tools/beeld-test.mjs`.
+
+Houd **W en S** ingedrukt en stuur met **A** of **D** om een rondje te draaien. Laat S los terwijl je blijft sturen om de bocht ruimer te maken. Het naamfilter voor multiplayer is uitgebreid.
+
+## Sinds 1.2.2
 
 Houd **W en S** tegelijk ingedrukt voor een burn-out. De achterwielen draaien door en er verschijnt bandenrook. Laat S los om weg te rijden. Dit effect zie je op je eigen scherm.
 
@@ -24,7 +30,7 @@ Met `node tools/groep-test.mjs`, `node tools/playback-test.mjs` en `node tools/v
 
 Je hebt [Node.js](https://nodejs.org/) 22.22 of 24 met ingebouwde SQLite en een browser met WebGL 2 nodig. De spelbestanden zijn al gebouwd. Python en npm kun je voor deze stap overslaan.
 
-**Met de zip op Windows** pak je het bestand uit en dubbelklik je op `Start.cmd` in de map `Dorp-engine`. Laat het terminalvenster open. Op macOS en Linux voer je in de uitgepakte map `node start.mjs` uit.
+**Met de zip op Windows** pak je het bestand uit en dubbelklik je op `Start.cmd` in de uitgepakte map `dorp-in-3d-main`. Laat het terminalvenster open. Op macOS en Linux voer je in de uitgepakte map `node start.mjs` uit.
 
 **Met Git** voer je deze drie opdrachten uit.
 

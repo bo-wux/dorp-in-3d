@@ -57,7 +57,7 @@ function rack(turn,limit,steer,dt,sensitivity,analog,fast,v,lock){
 
 // Axle forces per unit mass in the car's frame. Slip is measured at each
 // contact patch, so countersteering and rear lock need no scripted yaw.
-function corner(speed,turn,slip,yawRate,grip,load,lock,grass,loose,dt){
+function corner(speed,turn,slip,yawRate,grip,load,lock,grass,loose,dt,slide){
  const v=Math.abs(speed)
  if(v<.001)return {slip:0,yawRate:0}
  const tan=Math.tan(turn)
@@ -66,10 +66,23 @@ function corner(speed,turn,slip,yawRate,grip,load,lock,grass,loose,dt){
  // Rolling constraints at parking speeds. Blend into tyre forces as speed
  // builds. Reverse uses the same wheel geometry and a grip-limited arc.
  const friction=9.81*grip*Math.sqrt(Math.max(.23,1-load*load))
- const dynamic=smooth((speed-3.3)/3.7)
- const lowYaw=clamp(rollingYaw,-friction/v,friction/v)
- const lowSlip=Math.asin(clamp(rear*lowYaw/speed,-1,1))
- if(!dynamic)return {slip:lowSlip,yawRate:lowYaw}
+ const rolling=(1-smooth((speed-3.3)/3.7))*(1-slide)
+ const dynamic=1-rolling-slide
+ let lowYaw=clamp(rollingYaw,-friction/v,friction/v)
+ let lowSlip=Math.asin(clamp(rear*lowYaw/speed,-1,1))
+ if(slide){
+  // Bij doorslaan zwaait de achteras om de geremde vooras. Met meer
+  // vaart wordt de cirkel groter en neemt de drifthoek geleidelijk af.
+  const stuur=clamp(turn/steeringLimit(v),-1,1)
+  const draai=Math.min(v/1.7,2,9.81*grip/v)
+  const aandeel=slide/(rolling+slide)
+  // Bij tegensturen verandert de rijrichting trager dan de voorwielen.
+  const hoek=-stuur*lerp(.88,.55,smooth((v-3.3)/4.7))
+  const stap=dt*14*grip/v
+  lowYaw=lerp(lowYaw,stuur*draai,aandeel)
+  lowSlip=lerp(lowSlip,clamp(hoek,slip-stap,slip+stap),aandeel)
+ }
+ if(dynamic<=0)return {slip:lowSlip,yawRate:lowYaw}
  const stiffness=1-.28*grass-.14*loose
  const F=friction*(rear/wheelbase+.126*lock),R=friction*front/wheelbase
  const vx=speed*Math.cos(slip),vy=speed*Math.sin(slip)
@@ -116,15 +129,26 @@ function step(state,input,dt){
   // De voorrem houdt de auto vast terwijl de achterwielen doorslaan.
   // Eerst afremmen bij achteruitrijden. De handrem heeft altijd voorrang.
   const burnout=input.burnout&&!handbrake&&speed>=0
-  wheelspin=approach(wheelspin,burnout?1:0,burnout?8:14)
-  if(wheelspin<.001||handbrake)wheelspin=0
+  const gas=clamp(accel,0,1)
+  const instuur=smooth((Math.abs(turn)/limit-.06)/.5)
+  const langzaam=1-smooth((v-8.5)/2)
+  // Alleen bestaande wielspin vasthouden op gas. Bij rechtuit wegrijden
+  // is er nog even tijd om in te sturen voordat de banden weer pakken.
+  const doorrijden=wheelspin>0&&speed>=0&&gas>0&&!braking&&!handbrake
+  if(burnout)wheelspin=approach(wheelspin,1,8)
+  else if(doorrijden){
+   const doel=wheelspin>.25?.8*gas*instuur*langzaam:0
+   wheelspin=clamp(doel,wheelspin-dt*1.35,wheelspin+dt*3)
+  }else wheelspin=Math.max(0,wheelspin-dt*3)
+  if(wheelspin<.001||handbrake||speed<0)wheelspin=0
+  const slide=langzaam*smooth((wheelspin-.06)/.66)
   const opposite=accel*speed<0
   if(!accel||accel*speed>0)hold=0
   if(opposite)hold=.23
   else if(!speed)hold=Math.max(0,hold-dt)
   if(burnout)hold=.23
   else if(wheelspin&&accel>0)hold=0
-  const brake=burnout?.4:Math.max(Number(braking||!!input.burnout),opposite?Math.abs(accel):0)
+  const brake=burnout?.4*(1-gas):Math.max(Number(braking||!!input.burnout),opposite?Math.abs(accel):0)
   lock=approach(lock,handbrake?1:0,handbrake?16:10.5)
   if(lock<.001)lock=0
   throttle=approach(throttle,brake||hold||handbrake?0:accel,brake||handbrake?35:7.6)
@@ -154,11 +178,18 @@ function step(state,input,dt){
   let next=speed+dt*(push+4.905*grade)
   next=Math.sign(next)*Math.max(0,Math.abs(next)-dt*resist)
   if((brake||handbrake||hold)&&(next*speed<=0||Math.abs(next)<.045))next=0
+  if(slide&&(doorrijden||burnout)&&(gas||instuur)){
+   // Gas min rem bepaalt hoeveel de auto vooruit mag rollen. Vanuit
+   // stilstand blijft hij zonder stuuruitslag op zijn plek bij volle rem.
+   const doel=lerp(3.35*instuur,8,gas)
+   const aandrijving=clamp((doel-speed)*3.2,-5.5,Math.min(motor.kracht,friction*.82))
+   next=lerp(next,speed+aandrijving*dt,slide)
+  }
   speed=clamp(next,-9,top)
 
   const used=clamp((Math.abs(push)+brakePressure*10)/friction,0,1)
   const highSpeed=smooth((v-16)/12)
-  ;({slip,yawRate}=corner(speed,turn,slip,yawRate,grip*(1+(.54+.16*highSpeed)*assist),used,Math.max(lock,wheelspin),grass,loose,dt))
+  ;({slip,yawRate}=corner(speed,turn,slip,yawRate,grip*(1+(.54+.16*highSpeed)*assist),used,Math.max(lock,wheelspin),grass,loose,dt,slide))
   // Ease off steering assistance during a slide. Keep parking geometry intact.
   if(!handbrake&&!burnout&&(!steer||steer*yawRate<0)){
    const ease=Math.exp(-dt*9*smooth((v-4)/8)*(1-lock)*(1-grass*.6-loose*.35))
