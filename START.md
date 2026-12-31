@@ -77,9 +77,15 @@ Voor een los, zelfstandig HTML-voorbeeld en een bewerkbare werklijst gebruik je 
 
 WASD of de pijltjestoetsen sturen en bewegen. F stapt bij stilstand uit of bij de auto weer in. Spatie is handrem of springen. Shift is sprinten. C is hurken, H is claxon en V wisselt camera. Sleep te voet om rond te kijken. M opent de kaart met bestemmingen en geluid. R herstelt de auto. Enter opent de nabijheidschat in multiplayer. Esc sluit de kaart of verlaat het spel. Bovenin staan dag/avond en het formulier voor een foutmelding met spelbeeld. Op een aanraakscherm zijn basisknoppen beschikbaar.
 
-## Engine 1.2.0 · Een bestaande wereld bijwerken
+## Engine 1.2.1 · Een bestaande wereld bijwerken
 
-**Nieuw in 1.2.0**
+**Nieuw in 1.2.1**
+
+- Bij multiplayer bewegen de andere auto's en voetgangers ook tussen twee berichten door. De server stuurt de spelerslijst opnieuw als iemand erbij komt of vertrekt. Na een onderbreking vraagt het spel alle posities en profielen opnieuw op.
+- Bij een trage beeldwissel controleert het spel de beweging van de auto in stappen van maximaal 12 milliseconden. Krijg je dezelfde botsing meermaals door, dan remt het spel je één keer af.
+- Werk de server en de browserbestanden samen bij. Open daarna twee vensters met verschillende namen. Rijd langs elkaar, stap uit en controleer of de ander je blijft zien. Sluit één venster en kijk of de teller van twee naar één springt.
+
+**Ook beschikbaar sinds 1.2.0**
 
 - Kies uit 16 auto-uitvoeringen en zeven personages. Je eigen auto en die van andere spelers worden op aanvraag geladen. De credits voor de negen nieuwe sportwagens staan in [site/modellen.txt](site/modellen.txt).
 - Laat de beeldkwaliteit op **Automatisch** staan voor aanpassing aan de beeldsnelheid. Kies **Hoog** of **Ultra** voor een vaste scherpe weergave. Bij verlies van het WebGL-beeld probeert het tabblad tijdelijk een kleinere resolutie. Met **Rit opnieuw laden** kun je de rit hervatten.

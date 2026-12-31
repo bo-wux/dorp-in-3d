@@ -2,11 +2,17 @@
 
 Bouw je eigen straat met openbare Nederlandse kaartgegevens en rijd er in je browser doorheen. **Dorp in 3D** is de basis van [GTA Langenboom](https://langenboom.wuxai.nl/), met een leeg oefenterrein voor je eerste rit. Daarna kies je zelf welk dorp je importeert.
 
-**[Download de engine](https://langenboom.wuxai.nl/Dorp-in-3D-Engine.zip?v=1.2.0-readme)** · [Maak je eigen GitHub-project](https://github.com/bo-wux/dorp-in-3d/generate) · [Bekijk de bouwgids met beelden](https://langenboom.wuxai.nl/zelf-bouwen.html)
+**[Download de engine](https://langenboom.wuxai.nl/Dorp-in-3D-Engine.zip?v=1.2.1)** · [Maak je eigen GitHub-project](https://github.com/bo-wux/dorp-in-3d/generate) · [Bekijk de bouwgids met beelden](https://langenboom.wuxai.nl/zelf-bouwen.html)
 
 ![Een rode sportwagen nadert een kruising in de Voorbeeldbuurt](docs/voorbeeldrit.jpg)
 
 *Een rit in versie 1.2.0 op een fictieve testkaart. De voorbeeldstraat en de uitgewerkte kaart van Langenboom zitten niet in de download.*
+
+## Nieuw in 1.2.1
+
+Andere spelers bewegen nu ook tussen netwerkberichten door. De server slaat ongewijzigde stilstaande spelers over en stuurt een nieuwe spelerslijst zodra de groep verandert. Na een onderbreking haalt het spel opnieuw alle posities op. Een herhaald botsingsbericht remt je auto één keer af.
+
+Met `node tools/groep-test.mjs`, `node tools/playback-test.mjs` en `node tools/vloeiend-test.mjs` test je lokaal groepswissels, vertraagde berichten en de beweging van andere spelers.
 
 ## Je eerste rit
 

@@ -42,21 +42,30 @@ const melden=meldingen(log)
 const samen=maakSamenspel(sessions,log?.bericht)
 // Encode each player's public state once for all recipients. Always include
 // the active IDs so a skipped update never looks like a disconnect.
-function packet(p,now,hit,delta,refresh,packed){
- const ids=[],updates=[],sent=streams.get(p).sent
+let groepVersie=1
+function packet(p,now,hit,delta,refresh,packed,groep){
+ // Alleen een client die de huidige groep bevestigt kan de namenlijst
+ // overslaan. Oudere clients en een herstel krijgen altijd alle id's.
+ const kort=delta&&Number.isSafeInteger(groep)
+ if(kort&&groep===0)refresh=true
+ const ids=kort&&!refresh&&groep===groepVersie?null:[]
+ const updates=[],sent=streams.get(p).sent
+ let count=1
  const [x,z]=p.state
  for(const q of sessions.values()){
   if(q===p||!q.state)continue
-  ids.push(q.id)
+  count++
+  ids?.push(q.id)
   const stream=streams.get(q),last=sent.get(q)
-  const [px,pz,,,cx,,cz]=q.state
   if(last&&!refresh){
+   if(kort&&last.version===stream.version&&q.state[3]===0)continue
    const age=now-last.time
-   if(last.stamp===q.stamp&&last.profile===stream.profile&&age<500)continue
+   if(last.stamp===q.stamp&&last.version===stream.version&&age<500)continue
    if(last.version===stream.version&&age<400)continue
    // Houd snelle tegenliggers al vóór de ontmoeting op volle frequentie.
    // Buiten zicht is alleen de kaartpositie nodig. Veranderingen aan
    // het profiel en een expliciet herstel gaan altijd direct door.
+   const [px,pz,,,cx,,cz]=q.state
    const d2=Math.min((px-x)**2+(pz-z)**2,(cx-x)**2+(cz-z)**2)
    if(last.profile===stream.profile&&age<(d2>450**2?420:d2>160**2?180:0))continue
   }
@@ -78,18 +87,28 @@ function packet(p,now,hit,delta,refresh,packed){
   record.time=now;record.stamp=q.stamp;record.version=stream.version;record.profile=stream.profile
   if(!last)sent.set(q,record)
  }
- return '{'+(streams.get(p).hernoemd?'"naam":'+JSON.stringify(p.name)+',':'')+'"ids":['+ids.join(',')+'],"updates":['+updates.join(',')+'],"count":'+(ids.length+1)+',"hit":'+JSON.stringify(hit)+',"samen":'+JSON.stringify(samen.ontvang(p,now))+'}'
+ const lijst=ids?'"ids":['+ids.join(',')+'],'+(kort?'"groep":'+groepVersie+',':''):''
+ return '{'+(streams.get(p).hernoemd?'"naam":'+JSON.stringify(p.name)+',':'')+lijst+'"updates":['+updates.join(',')+'],"count":'+count+',"hit":'+JSON.stringify(hit)+',"samen":'+JSON.stringify(samen.ontvang(p,now))+'}'
 }
 const types={'.mp4':'video/mp4','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.wasm':'application/wasm','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.txt':'text/plain; charset=utf-8','.wav':'audio/wav'}
+let controleVanaf=0
 function prune(){
  // Tijdens het laden en de eerste WebGL-compilatie kan de browser de ping tijdelijk uitstellen.
  const now=Date.now()
+ // Controleer niet voor elk bewegingsbericht opnieuw alle time-outs.
+ // Nieuwe contacten hebben minstens 30 s. Een eerder verval blijft leidend.
+ if(now<controleVanaf)return
+ controleVanaf=now+1000
  for(const [key,p] of sessions){
   const stream=streams.get(p)
   // Achtergrondtabs worden soms maar eens per minuut wakker. Geef ook
   // een bevestigde download extra tijd voor de eerste shadercompilatie.
-  const limiet=stream.pauze||(!p.state&&stream.laden)?75000:p.previous?30000:45000
-  if(now-p.time<=limiet)continue
+  const limiet=stream.pauze||stream.laden?75000:p.previous?30000:45000
+  if(now-p.time<=limiet){
+   controleVanaf=Math.min(controleVanaf,p.time+limiet+1)
+   continue
+  }
+  if(p.state)groepVersie++
   log?.stop(p,p.state?'timeout':'laadtimeout')
   sessions.delete(key)
  }
@@ -207,6 +226,7 @@ async function handle(req,res){
     }
     speler.time=Date.now()
     log.stop(speler,'beheer')
+    if(speler.state)groepVersie++
     sessions.delete(token)
     // Een gewone 401 laat de client automatisch opnieuw aanmelden.
     verwijderd.add(token)
@@ -216,7 +236,7 @@ async function handle(req,res){
    return reply(404)
   }
   if(path==='/solo')return log?log.alleen(JSON.parse(body),reply):reply(503)
-  const {key,name,paint,sport,edition=sport?'sport':'base',avatar,state,stamp,events,horn,ready,compact,delta,refresh,packed,actie,voice,deuken,poging,hervat,overdracht,pauze,laden}=JSON.parse(body)
+  const {key,name,paint,sport,edition=sport?'sport':'base',avatar,state,stamp,events,horn,ready,compact,delta,refresh,packed,groep,actie,voice,deuken,poging,hervat,overdracht,pauze,laden}=JSON.parse(body)
   prune()
   if(path==='/join'){
    const error=naamFout(name)
@@ -271,7 +291,7 @@ async function handle(req,res){
    p.time=Date.now()
    const stream=streams.get(p)
    stream.pauze=pauze===true
-   stream.laden=!p.state&&(laden===true||ready===true)
+   stream.laden=(!p.state||!!stream.overdracht)&&(laden===true||ready===true)
    if(ready&&!p.state){
     const slot=freePlace([...sessions.values()].filter(q=>q!==p),p.slot)
     if(slot<0)return reply(409,{error:'Even wachten op een vrije plek op het startterrein.'})
@@ -291,6 +311,7 @@ async function handle(req,res){
     p.stamp++
     stream.basis=p.stamp+1000
     stream.overdracht=overdracht
+    stream.laden=true
     stream.poging=undefined
     stream.sent=new WeakMap()
     stream.version++
@@ -298,7 +319,10 @@ async function handle(req,res){
     stream.reis=stream.duur=0
     inbox.delete(p)
     sessions.set(randomUUID(),p)
-   }else log?.stop(p)
+   }else{
+    if(p.state)groepVersie++
+    log?.stop(p)
+   }
    return reply(200)
   }
   if(!['18','07','12','urban','milan','finn','joep'].includes(avatar)||!Array.isArray(state)||state.length!==19||state[18]<0||state[18]>1||
@@ -308,10 +332,12 @@ async function handle(req,res){
     lift<0||lift>10||duck<0||duck>1||wave<0||wave>15||air<0||air>1)return reply(400)
   const now=Date.now()
   const stream=streams.get(p),beep=Number.isSafeInteger(horn)?horn:0
-  stream.pauze=false
   const at=(Number.isFinite(stamp)&&stamp>=0&&stamp<1e12?stamp:now)+(stream.basis??0)
+  // Een achterhaald verzoek kan na een nieuwere positie binnenkomen.
+  // Laat het geen lak, schade, chat of botsing terugzetten.
+  const verouderd=at<p.stamp&&p.stamp<1e12&&!stream.overdracht
   // Ontbrekend veld behoudt de schade. Een lege lijst is een reparatie.
-  if(deuken!==undefined){
+  if(!verouderd&&deuken!==undefined){
    const taycan=p.edition==='base'||p.edition==='sport'
    if(!Array.isArray(deuken)||deuken.length>(taycan?6:1)||deuken.some(d=>
     !Array.isArray(d)||d.length!==3||!d.every(Number.isFinite)||
@@ -323,7 +349,8 @@ async function handle(req,res){
     stream.row=null
    }
   }
-  if(p.stamp!==at||actie||stream.seat){
+  if(!verouderd&&(p.stamp!==at||actie||stream.seat)){
+   stream.pauze=stream.laden=false
    stream.poging=undefined
    p.previous=!stream.overdracht&&p.state?{stamp:p.stamp,state:p.state}:undefined
    stream.overdracht=undefined
@@ -332,6 +359,7 @@ async function handle(req,res){
    const changedPaint=paint!==p.paint&&geldigeLak(paint)
    if(!p.previous||changedPaint||stream.avatar!==avatar)stream.profile=(stream.profile||0)+1
    if(changedPaint){p.paint=paint;stream.version++}
+   if(!p.state)groepVersie++
    Object.assign(p,{state,avatar,stamp:at})
    const seat=samen.kies(p,actie,now)
    if(!p.previous||stream.avatar!==avatar||p.horn!==beep||stream.seat!==seat||state.some((v,i)=>v!==p.previous.state[i]))stream.version++
@@ -346,9 +374,9 @@ async function handle(req,res){
   p.time=now
   const event=inbox.get(p),hit=event&&now-event.time<350?event:null
   if(compact===true){
-   samen.spraak(p,voice,now)
+   if(!verouderd)samen.spraak(p,voice,now)
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'})
-   return res.end(packet(p,now,hit,delta===true,refresh===true,packed===true))
+   return res.end(packet(p,now,hit,delta===true,refresh===true,packed===true,groep))
   }
   const peers=[...sessions.values()].filter(q=>q!==p&&q.state).map(({time,slot,...q})=>q)
   return reply(200,events===true?{peers,hit}:peers)

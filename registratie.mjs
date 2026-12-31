@@ -43,13 +43,19 @@ export function registratie(){
  function schrijf(r){
   if(!uit.destroyed)uit.write(JSON.stringify(r)+'\n')
  }
- function bewaar(p){
+ function bewaar(p,ronde){
   const r=actief.get(p)
   if(!r)return
   r.tijd=p.time
   historie.set(r.id,r)
   schrijf(r)
-  try{cijfers?.tel(r)}catch{fout=true}
+  if(ronde)ronde.push(r)
+  else try{cijfers?.tel(r)}catch{fout=true}
+ }
+ function bewaarActief(alles=false){
+  const ronde=[]
+  for(const [p,r] of actief)if(alles||p.time-r.tijd>=60000)bewaar(p,ronde)
+  try{if(ronde.length)cijfers?.telSamen(ronde)}catch{fout=true}
  }
  function start(p,modus='Multiplayer'){
   actief.set(p,{id:randomUUID(),naam:p.name,modus,start:p.time,tijd:p.time})
@@ -75,7 +81,7 @@ export function registratie(){
  const timer=setInterval(()=>{
   if(dag(Date.now())!==datum)try{wissel();cijfers?.opruimen()}catch{fout=true}
   for(const [key,p] of solo)if(Date.now()-p.time>75000){stop(p,'timeout');solo.delete(key)}
-  for(const [p,r] of actief)if(p.time-r.tijd>=60000)bewaar(p)
+  bewaarActief()
  },5000)
  timer.unref()
  function alleen({key,name,einde,poging},reply){
@@ -149,7 +155,7 @@ export function registratie(){
   try{stats=cijfers?.lees(live)}catch{fout=true}
   reply(200,{live,fout,stats,logboek:pagina(gebeurtenissen,'l'),regels:gebeurtenissen.length,sessies:pagina(lijst,'s'),chat:pagina(berichten,'c'),totaal:lijst.length,aantal:berichten.length})
  }
- return {map,login,toegang,sessieId:p=>actief.get(p)?.id,start,stop,hernoem,bericht,alleen,lees,sluit(){clearInterval(timer);for(const p of actief.keys())bewaar(p);cijfers?.sluit();uit.end()}}
+ return {map,login,toegang,sessieId:p=>actief.get(p)?.id,start,stop,hernoem,bericht,alleen,lees,sluit(){clearInterval(timer);bewaarActief(true);cijfers?.sluit();uit.end()}}
 }
 
 // Alleen de recente logboeken bevatten namen. De cumulatieve tellers gebruiken
@@ -190,12 +196,16 @@ function spelcijfers(map,historie){
   if(r.modus!=='Multiplayer')return
   update.run(r.id,code(r.naam),Math.max(0,r.tijd-r.start),dag(r.tijd))
  }
- db.exec('BEGIN')
- try{
-  opruimen()
-  for(const r of historie.values())tel(r)
-  db.exec('COMMIT')
- }catch(e){db.exec('ROLLBACK');db.close();throw e}
+ // Eén schijftransactie per meetmoment, ook als 64 spelers tegelijk begonnen.
+ function telSamen(ronde,eerste=false){
+  db.exec('BEGIN')
+  try{
+   if(eerste)opruimen()
+   for(const r of ronde)tel(r)
+   db.exec('COMMIT')
+  }catch(e){db.exec('ROLLBACK');throw e}
+ }
+ try{telSamen(historie.values(),true)}catch(e){db.close();throw e}
  const totaal=db.prepare(`SELECT count(*) uniek, count(*) FILTER(WHERE bezoeken>1) terug,
   count(*) FILTER(WHERE bezoeken>=5) vaak, total(bezoeken) sessies,total(duur) duur FROM spelers`)
  const speler=db.prepare('SELECT bezoeken,duur FROM spelers WHERE code=?')
@@ -217,5 +227,5 @@ function spelcijfers(map,historie){
   })
   return {...stats,sinds:config.sinds,week:recent.length,recent:lijst}
  }
- return {tel,lees,opruimen,sluit:()=>db.close()}
+ return {tel,telSamen,lees,opruimen,sluit:()=>db.close()}
 }

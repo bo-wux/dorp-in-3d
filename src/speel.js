@@ -1,3 +1,4 @@
+import {Playback,unpackMotion} from './snapshots.mjs'
 import {wegwijzer} from './wegwijzer.js'
 import {maakMelding} from './melden.js'
 import * as T from 'three'
@@ -236,10 +237,30 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
  window.addEventListener('keyup',e=>keys.delete(e.code))
  window.addEventListener('blur',()=>keys.clear())
  canvas.onpointermove=e=>{if(lopen&&e.buttons)speler.look(e.movementX*.005,e.movementY*.005)}
+ const geenSlip=[0,0,0,0]
+ function tekenSpelers(nu,dt){
+  for(const r of onderweg.values()){
+   const st=r.beweging.sample(nu)
+   r.plek[0]=st[0];r.plek[1]=st[1]
+   if(r.m){
+    const {car}=r.m
+    const afstand=Math.hypot(st[4]-car.position.x,st[6]-car.position.z)
+    const rol=st[12]===1&&afstand<dt*125+.5?Math.sign(st[3])*afstand:0
+    car.position.set(st[4],.018,st[6]);car.rotation.y=st[7]
+    r.m.update(rol,st[8],st[11]>.2,geenSlip,0,0,dt)
+    r.m.indicate(st[9],nu,st[10])
+   }
+   if(!r.mens)continue
+   if(st[12]===0)r.mens.replay(dt,st[0],st[1],st[2],st[3],st[14],st[15],st[16],st[17])
+   else if(r.mens.root.visible)r.mens.visible(false)
+  }
+ }
  function frame(){
   const verstreken=klok.getDelta()
+  if(document.hidden||renderer.getContext().isContextLost())return
   meetBeeld(verstreken)
   const dt=Math.max(.001,Math.min(.06,verstreken))
+  tekenSpelers(performance.now(),dt)
   if(el('melding').open){renderer.render(scene,camera);melding.foto();return}
   const accel=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),steer=down('KeyA','ArrowLeft')-down('KeyD','ArrowRight')
   if(lopen){
@@ -247,11 +268,19 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
    speler.camera(camera,dt,x,z,(x,z)=>bezet(x,z),false)
   }else{
    const oud=auto.speed
-   auto=drive(auto,{dt,accel,steer,handbrake:!!down('Space'),motor:motoren[profiel.edition]})
-   const hoek=ca+auto.yawRate*dt
-   const X=cx-Math.sin(hoek+auto.slip)*auto.speed*dt,Z=cz-Math.cos(hoek+auto.slip)*auto.speed*dt
-   if(raakt(X,Z,hoek)){if(Math.abs(oud)>3){voertuig.deuk(0,-2,Math.abs(oud));sound.tok()}auto=nieuw()}
-   else{cx=X;cz=Z;ca=hoek}
+   // Houd de afstanden voor botsingscontrole klein, ook na een traag beeld.
+   const stappen=Math.ceil(dt/.012),stap=dt/stappen
+   for(let i=0;i<stappen;i++){
+    auto=drive(auto,{dt:stap,accel,steer,handbrake:!!down('Space'),motor:motoren[profiel.edition]})
+    const hoek=ca+auto.yawRate*stap
+    const X=cx-Math.sin(hoek+auto.slip)*auto.speed*stap,Z=cz-Math.cos(hoek+auto.slip)*auto.speed*stap
+    if(raakt(X,Z,hoek)){
+     if(Math.abs(oud)>3){voertuig.deuk(0,-2,Math.abs(oud));sound.tok()}
+     auto=nieuw()
+     break
+    }
+    cx=X;cz=Z;ca=hoek
+   }
    x=cx;z=cz;a=ca;snelheid=auto.speed
    voertuig.update(auto.speed*dt,auto.turn,auto.brakePressure>.2,[0,0,0,0],(auto.speed-oud)/dt,auto.yawRate*auto.speed,dt,auto.lock,auto.slip,auto.yawRate)
    voertuig.indicate(0,performance.now(),nacht)
@@ -261,13 +290,41 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   }
   voertuig.car.position.set(cx,.018,cz);voertuig.car.rotation.y=ca
   sound(Math.abs(auto.speed),false,0,auto.lock)
-  el('snel').textContent=(lopen?speler.state:Math.round(Math.abs(auto.speed)*3.6)+' km/u')+' · '+bron+(online?' · '+profiel.name+' · '+(onderweg.size+1)+' online · Enter chat':'')
+  const tekst=(lopen?speler.state:Math.round(Math.abs(auto.speed)*3.6)+' km/u')+' · '+bron+(online?' · '+profiel.name+' · '+(onderweg.size+1)+' online · Enter chat':'')
+  if(el('snel').textContent!==tekst)el('snel').textContent=tekst
   koplamp.position.set(cx-2.6*Math.sin(ca),.84,cz-2.6*Math.cos(ca))
   koplamp.target.position.set(cx-15*Math.sin(ca),0,cz-15*Math.cos(ca))
   renderer.render(scene,camera)
   melding.foto()
  }
  let timer,bezig=false,weg=false,poging,storing=false
+ let groep=0,laatsteKlap=0,ververs=true,verstuurd
+ function pasSchadeToe(r){
+  if(!r.m)return
+  r.m.herstel()
+  for(const deuk of r.schade)r.m.deuk(...deuk)
+ }
+ // De modellen van vertrokken spelers moeten ook uit het GPU-geheugen.
+ function vrij(...delen){
+  const middelen=new Set()
+  for(const deel of delen){
+   deel.removeFromParent()
+   deel.traverse(o=>{
+    if(o.geometry)middelen.add(o.geometry)
+    if(o.skeleton)middelen.add(o.skeleton)
+    for(const mat of [o.material].flat())if(mat){
+     middelen.add(mat)
+     for(const v of Object.values(mat))if(v?.isTexture)middelen.add(v)
+    }
+   })
+  }
+  for(const middel of middelen)middel.dispose()
+ }
+ function verwijder(id,r){
+  if(r.m)vrij(r.m.car)
+  if(r.mens)vrij(r.mens.root,r.mens.blob)
+  onderweg.delete(id);namen.delete(id)
+ }
  function vertrek(){
   if(weg)return
   weg=true;clearTimeout(timer)
@@ -276,12 +333,12 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   try{if(navigator.sendBeacon('/leave',body))return}catch{}
   fetch('/leave',{method:'POST',body,keepalive:true}).catch(()=>{})
  }
- function direct(){clearTimeout(timer);uitwisselen()}
+ function direct(){ververs=true;clearTimeout(timer);uitwisselen()}
  window.addEventListener('naarlobby',vertrek)
  window.addEventListener('pagehide',vertrek)
  window.addEventListener('pageshow',e=>{if(e.persisted){weg=false;direct()}})
  window.addEventListener('online',direct)
- document.addEventListener('visibilitychange',()=>{keys.clear();direct()})
+ document.addEventListener('visibilitychange',()=>{keys.clear();if(actief)klok.start();direct()})
  function eigenNaam(data){
   if(data.naam)profiel.name=el('speler').value=data.naam
   if(storing){vraag.textContent='';storing=false}
@@ -290,23 +347,39 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   if(!online||bezig||weg)return
   bezig=true
   let wacht=65
+  const begin=performance.now()
   try{
+   if(poging&&document.hidden)return
    if(poging){
     online=await aanmelden({...profiel,poging})
     poging=null
+    // Na een serverherstart kunnen dezelfde nummers andere spelers zijn.
+    for(const [id,r] of onderweg)verwijder(id,r)
+    groep=laatsteKlap=0;ververs=true;verstuurd=undefined
     if(weg){await post('leave',{key:online.key});return}
    }
    if(document.hidden){
     eigenNaam(await post('ping',{key:online.key,pauze:true}))
     return
    }
-   const state=[x,z,a,snelheid,cx,0,cz,ca,auto.turn,0,0,auto.brakePressure,lopen?0:1,0,0,0,0,0,0]
+   const pose=lopen?speler.snapshot(voertuig.car,false):[1,0,0,0,0,0,0]
+   const state=[x,z,a,snelheid,cx,0,cz,ca,auto.turn,0,+nacht,auto.brakePressure,...pose].map(v=>Math.round(v*1000)/1000)
    const actie=chat?{chat}:undefined;chat=null
-   const data=await post('move',{key:online.key,state,avatar:speler.id,stamp:performance.now(),compact:true,events:true,actie,deuken:voertuig.deuken})
+   const schade=voertuig.deuken,refresh=ververs
+   ververs=false
+   const data=await post('move',{key:online.key,state,avatar:speler.id,stamp:performance.now(),
+    compact:true,delta:true,packed:true,groep,refresh,events:true,actie,deuken:schade===verstuurd?undefined:schade})
+   if(weg)return
+   verstuurd=schade
    eigenNaam(data)
-   // Een stilstaande speler blijft aanwezig, ook zonder nieuwe positie.
-   const zichtbaar=new Set(data.ids)
-   for(const [id,,st,,av,naam,paint,sport,edition,,schade=[]] of data.updates){
+   const nu=performance.now()
+   if(data.ids){
+    const zichtbaar=new Set(data.ids)
+    for(const [id,r] of onderweg)if(!zichtbaar.has(id))verwijder(id,r)
+   }
+   for(const rij of data.updates){
+    const [id,stamp,waarden,,av,naam,paint,sport,edition,,deuken=[]]=rij
+    const st=unpackMotion(waarden)
     if(id===online.id)continue
     if(volg===id){
      volg=0
@@ -319,46 +392,58 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
      if(punt!==undefined)plaats(punt)
      history.replaceState(null,'',location.pathname+location.search)
     }
-    namen.set(id,naam)
-    if(!onderweg.has(id))onderweg.set(id,{})
-    const r=onderweg.get(id)
-    if(!r.m&&!r.autoLaadt&&!(r.autoWacht>performance.now())){
+    let r=onderweg.get(id)
+    if(!r){
+     if(!naam)throw Error('Spelersprofiel ontbreekt')
+     r={beweging:new Playback(),plek:[st[0],st[1]],schade:[]}
+     onderweg.set(id,r)
+    }
+    if(naam){
+     namen.set(id,naam)
+     r.profiel={paint,sport,edition,remote:true}
+     r.avatar=av
+     if(JSON.stringify(deuken)!==JSON.stringify(r.schade)){
+      r.schade=deuken
+      pasSchadeToe(r)
+     }
+    }
+    r.beweging.push(stamp,st,nu)
+    if(st[12]===0)r.loper=true
+   }
+   if(onderweg.size+1!==data.count)throw Error('Spelerslijst onvolledig')
+   groep=data.groep??groep
+   // Een stilstaande speler krijgt geen herhaalde positie. Probeer een
+   // onderbroken modeldownload ook zonder nieuwe beweging opnieuw.
+   for(const [id,r] of onderweg){
+    if(!r.m&&!r.autoLaadt&&!(r.autoWacht>nu)){
      r.autoLaadt=true
-     spelersauto(scene,{paint,sport,edition,remote:true},true).then(m=>{
-      if(onderweg.get(id)!==r)return
-      r.m=m;m.car.position.set(r.st[4],.018,r.st[6]);m.car.rotation.y=r.st[7];scene.add(m.car)
+     spelersauto(scene,r.profiel,true).then(m=>{
+      if(onderweg.get(id)!==r)return vrij(m.car)
+      r.m=m
+      pasSchadeToe(r)
+      const st=r.beweging.current
+      m.car.position.set(st[4],.018,st[6]);m.car.rotation.y=st[7];scene.add(m.car)
      }).catch(()=>{r.autoLaadt=false;r.autoWacht=performance.now()+5000})
     }
-    r.st=st
-    r.plek=[st[0],st[1]]
-    if(r.m){
-     const merk=JSON.stringify(schade)
-     if(merk!==r.schade){
-      r.m.herstel()
-      for(const deuk of schade)r.m.deuk(...deuk)
-      r.schade=merk
-     }
-     r.m.car.position.set(st[4],.018,st[6]);r.m.car.rotation.y=st[7]
-     r.m.update(st[3]*.07,st[8],st[11]>.2,[0,0,0,0],0,0,.07)
+    if(r.loper&&!r.laadt&&!(r.wacht>nu)){
+     r.laadt=true
+     makePlayer(scene,()=>0,()=>{},r.avatar,false,'mid').then(m=>{
+      if(onderweg.get(id)!==r)return vrij(m.root,m.blob)
+      r.mens=m;m.visible(false)
+     }).catch(()=>{r.laadt=false;r.wacht=performance.now()+5000})
     }
-    if(st[12]===0){
-     if(!r.laadt&&!(r.wacht>performance.now())){
-      r.laadt=true
-      makePlayer(scene,()=>0,()=>{},av,false,'mid').then(m=>{r.mens=m;if(onderweg.get(id)!==r)scene.remove(m.root,m.blob)}).catch(()=>{r.laadt=false;r.wacht=performance.now()+5000})
-     }
-     r.mens?.replay(.07,st[0],st[1],st[2],st[3],0,0,0,0)
-    }else r.mens?.visible(false)
-   }
-   for(const [id,r] of onderweg)if(!zichtbaar.has(id)){
-    if(r.m)scene.remove(r.m.car)
-    if(r.mens)scene.remove(r.mens.root,r.mens.blob)
-    onderweg.delete(id);namen.delete(id)
    }
    if(!menu.hidden)kaartje.teken()
-   if(data.hit)auto.speed*=.3
+   // Hetzelfde botsingsbericht blijft 350 ms beschikbaar bij pakketverlies.
+   if(data.hit&&data.hit.id>laatsteKlap){
+    laatsteKlap=data.hit.id
+    if(!lopen)auto.speed*=.3
+   }
+   wacht=Math.max(5,50-(performance.now()-begin))
    for(const m of data.samen.post||[])if(m.tekst){vraag.textContent=(namen.get(m.id)||'Jij')+' · '+m.tekst;clearTimeout(stuk);stuk=setTimeout(()=>vraag.textContent='',4500)}
   }catch(e){
    if(weg)return
+   ververs=true
    clearTimeout(stuk)
    if(e.status===410){
     online=null
