@@ -23,8 +23,9 @@ export async function spelersauto(scene,profile,preview=false){
  const openDoor=preview?null:portier(car,mesh,profile.edition)
  let braking=false,plekken=[]
  return {car,wheels:mesh.geometry.userData.banden,style,get braking(){return braking},
-  update(distance,angle,brake){
+  update(distance,angle,brake,contact,ax,ay,dt=0,lock,slip,yawRate,indicated,wheelspin=0){
    stand.x=(stand.x-distance/radius)%(2*Math.PI)
+   stand.z=(stand.z-wheelspin*22*dt/radius)%(2*Math.PI)
    stand.y=angle
    braking=brake
   },

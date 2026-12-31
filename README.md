@@ -2,13 +2,19 @@
 
 Bouw je eigen straat met openbare Nederlandse kaartgegevens en rijd er in je browser doorheen. **Dorp in 3D** is de basis van [GTA Langenboom](https://langenboom.wuxai.nl/), met een leeg oefenterrein voor je eerste rit. Daarna kies je zelf welk dorp je importeert.
 
-**[Download de engine](https://langenboom.wuxai.nl/Dorp-in-3D-Engine.zip?v=1.2.1)** · [Maak je eigen GitHub-project](https://github.com/bo-wux/dorp-in-3d/generate) · [Bekijk de bouwgids met beelden](https://langenboom.wuxai.nl/zelf-bouwen.html)
+**[Download de engine](https://langenboom.wuxai.nl/Dorp-in-3D-Engine.zip?v=1.2.2)** · [Maak je eigen GitHub-project](https://github.com/bo-wux/dorp-in-3d/generate) · [Bekijk de bouwgids met beelden](https://langenboom.wuxai.nl/zelf-bouwen.html)
 
 ![Een rode sportwagen nadert een kruising in de Voorbeeldbuurt](docs/voorbeeldrit.jpg)
 
 *Een rit in versie 1.2.0 op een fictieve testkaart. De voorbeeldstraat en de uitgewerkte kaart van Langenboom zitten niet in de download.*
 
-## Nieuw in 1.2.1
+## Nieuw in 1.2.2
+
+Houd **W en S** tegelijk ingedrukt voor een burn-out. De achterwielen draaien door en er verschijnt bandenrook. Laat S los om weg te rijden. Dit effect zie je op je eigen scherm.
+
+Vijf kledingvarianten delen één grafisch programma. De engine hoeft bij het verschijnen van een andere speler minder nieuwe programma’s aan te maken. Met de ontwikkelpakketten geïnstalleerd kun je dit testen via `node tools/kleding-test.mjs`. De rijproef start je met `node tools/motion-test.mjs`.
+
+## Multiplayer sinds 1.2.1
 
 Andere spelers bewegen nu ook tussen netwerkberichten door. De server slaat ongewijzigde stilstaande spelers over en stuurt een nieuwe spelerslijst zodra de groep verandert. Na een onderbreking haalt het spel opnieuw alle posities op. Een herhaald botsingsbericht remt je auto één keer af.
 

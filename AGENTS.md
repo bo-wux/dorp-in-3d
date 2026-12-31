@@ -25,7 +25,7 @@ Je werkt in de overdraagbare, kaartloze editie. Lees [START.md](START.md) en de 
 
 Sluit af met de gemaakte wijzigingen, hoe de gebruiker ze kan bekijken, testresultaten, resterende aannames en de herstelroute. Gebruik bij een vervolgopdracht de vorige overdracht en controleer die tegen de actuele bestanden.
 
-## Engine 1.2.1
+## Engine 1.2.2
 
 Voer bij wijzigingen in beheer of spelersnamen ook `node tools/beheer-test.mjs` uit. Test met twee spelers of een gewijzigde naam direct zichtbaar is en of Meespelen naar de juiste speler leidt.
 

@@ -1,3 +1,4 @@
+import {bandenrook} from './bandenrook.js'
 import {Playback,unpackMotion} from './snapshots.mjs'
 import {wegwijzer} from './wegwijzer.js'
 import {maakMelding} from './melden.js'
@@ -13,7 +14,7 @@ import {makePlayer} from './player.js'
 import {soundscape} from './sound.js'
 
 const el=id=>document.getElementById(id)
-const nieuw=()=>({turn:0,yawRate:0,speed:0,throttle:0,brakePressure:0,slip:0,lock:0})
+const nieuw=()=>({turn:0,yawRate:0,speed:0,throttle:0,brakePressure:0,slip:0,lock:0,wheelspin:0})
 async function post(pad,data){
  const r=await spelverzoek('/'+pad,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(8000)})
  if(!r.ok){
@@ -32,7 +33,7 @@ function binnen(r,x,z){
 }
 export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,polygonen,zon,bounds}){
  orbit.dispose()
- const canvas=renderer.domElement, sound=soundscape()
+ const canvas=renderer.domElement, sound=soundscape(),rook=bandenrook(scene)
  const keys=new Set(),down=(...codes)=>Number(codes.some(c=>keys.has(c)))
  const profiel={},namen=new Map(),onderweg=new Map()
  let voertuig,speler,online,actief=false,lopen=false,auto=nieuw(),x,z,a,cx,cz,ca,snelheid=0,stuk=0,chat,volg=Number(location.hash.match(/^#beheer=(\d+)$/)?.[1])
@@ -262,7 +263,8 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   const dt=Math.max(.001,Math.min(.06,verstreken))
   tekenSpelers(performance.now(),dt)
   if(el('melding').open){renderer.render(scene,camera);melding.foto();return}
-  const accel=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),steer=down('KeyA','ArrowLeft')-down('KeyD','ArrowRight')
+  const gas=down('KeyW','ArrowUp'),rem=down('KeyS','ArrowDown')
+  const accel=gas-rem,steer=down('KeyA','ArrowLeft')-down('KeyD','ArrowRight')
   if(lopen){
    ;[x,z,snelheid,a]=speler.simulate(dt,x,z,accel,steer,down('ShiftLeft','ShiftRight')*2,(x,z,u,v)=>bezet(u,v)?[x,z]:[u,v],false,()=>({dist:Infinity}))
    speler.camera(camera,dt,x,z,(x,z)=>bezet(x,z),false)
@@ -271,7 +273,7 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
    // Houd de afstanden voor botsingscontrole klein, ook na een traag beeld.
    const stappen=Math.ceil(dt/.012),stap=dt/stappen
    for(let i=0;i<stappen;i++){
-    auto=drive(auto,{dt:stap,accel,steer,handbrake:!!down('Space'),motor:motoren[profiel.edition]})
+    auto=drive(auto,{dt:stap,accel,steer,burnout:!!(gas&&rem),handbrake:!!down('Space'),motor:motoren[profiel.edition]})
     const hoek=ca+auto.yawRate*stap
     const X=cx-Math.sin(hoek+auto.slip)*auto.speed*stap,Z=cz-Math.cos(hoek+auto.slip)*auto.speed*stap
     if(raakt(X,Z,hoek)){
@@ -282,15 +284,17 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
     cx=X;cz=Z;ca=hoek
    }
    x=cx;z=cz;a=ca;snelheid=auto.speed
-   voertuig.update(auto.speed*dt,auto.turn,auto.brakePressure>.2,[0,0,0,0],(auto.speed-oud)/dt,auto.yawRate*auto.speed,dt,auto.lock,auto.slip,auto.yawRate)
+   voertuig.update(auto.speed*dt,auto.turn,auto.brakePressure>.2,[0,0,0,0],(auto.speed-oud)/dt,auto.yawRate*auto.speed,dt,auto.lock,auto.slip,auto.yawRate,auto.speed,auto.wheelspin)
    voertuig.indicate(0,performance.now(),nacht)
    const afstand=[7.7,12,-2.62][zicht]
    camera.position.set(x+afstand*Math.sin(a),[3.35,6.8,1.31][zicht],z+afstand*Math.cos(a))
    camera.lookAt(x-5*Math.sin(a),1,z-5*Math.cos(a))
   }
   voertuig.car.position.set(cx,.018,cz);voertuig.car.rotation.y=ca
-  sound(Math.abs(auto.speed),false,0,auto.lock)
-  const tekst=(lopen?speler.state:Math.round(Math.abs(auto.speed)*3.6)+' km/u')+' · '+bron+(online?' · '+profiel.name+' · '+(onderweg.size+1)+' online · Enter chat':'')
+  const doorslip=lopen?0:auto.wheelspin
+  rook(dt,voertuig.car,voertuig.wheels,doorslip)
+  sound(Math.abs(auto.speed),false,0,auto.lock,0,false,doorslip)
+  const tekst=(lopen?speler.state:Math.round(Math.abs(auto.speed)*3.6)+' km/u')+(doorslip>.2?' · BURN-OUT':'')+' · '+bron+(online?' · '+profiel.name+' · '+(onderweg.size+1)+' online · Enter chat':'')
   if(el('snel').textContent!==tekst)el('snel').textContent=tekst
   koplamp.position.set(cx-2.6*Math.sin(ca),.84,cz-2.6*Math.cos(ca))
   koplamp.target.position.set(cx-15*Math.sin(ca),0,cz-15*Math.cos(ca))

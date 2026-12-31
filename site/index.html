@@ -18,7 +18,7 @@ dialog{width:min(540px,95vw);background:#102927;color:white;border:1px solid #47
 <div class="rij"><label>Auto<select id="auto"></select></label><label>Lak<select id="lak"></select></label></div>
 <div class="rij"><label>Personage<select id="avatar"><option value="18">Sam</option><option value="07">07</option><option value="12">12</option><option value="urban">Ravi</option><option value="milan">Milan</option><option value="finn">Finn</option><option value="joep">Joep</option></select></label><label>Startpunt<select id="plek"></select></label></div>
 <label>Beeldkwaliteit<select id="kwaliteit"><option value="auto">Automatisch</option><option value="hoog">Hoog</option><option value="ultra">Ultra</option><option value="licht">Licht</option><option value="laag">Extra licht</option></select></label>
-<p>WASD om te rijden of lopen · F om uit te stappen · M voor de stratenkaart · R voor herstel</p>
+<p>WASD om te rijden of lopen · W + S voor een burn-out · F om uit te stappen · M voor de stratenkaart · R voor herstel</p>
 <p id="privacy" hidden>Bij multiplayer worden spelnaam, speelduur en tekstchat in het beheer bijgehouden.</p><button id="rijden" disabled>Start de rit</button><p id="fout" role="status"></p>
 <button id="herlaad" hidden>Herlaad spel</button><footer><a href="/panden.html">Kaart & panden</a><a href="/beheer">Beheer</a><a href="/modellen.txt">Bronnen</a></footer>
 </aside>
@@ -31,4 +31,4 @@ dialog{width:min(540px,95vw);background:#102927;color:white;border:1px solid #47
 <small id="kaartinfo">Groen · jij &nbsp; Oranje · bestemming &nbsp; Blauw · spelers</small>
 <input id="zoek" type="search" placeholder="Zoek een straat of huisnummer" aria-label="Straat of huisnummer" list="adressen"><datalist id="adressen"></datalist>
 <small id="treffer" role="status"></small><select id="bestemming" aria-label="Bestemming"></select><button id="ga">Verplaats naar weg</button><button id="meldMenu">Fout melden</button><button id="sound">Geluid uit</button><button id="terug">Terug naar spel</button></div>
-<script src="spelupdate.js" defer></script><script src="spelfouten.js" defer></script><script src="game.js?v=1.2.1" defer></script></html>
+<script src="spelupdate.js" defer></script><script src="spelfouten.js" defer></script><script src="game.js?v=1.2.2" defer></script></html>

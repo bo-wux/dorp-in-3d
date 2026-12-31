@@ -106,18 +106,25 @@ export function drive(state,input){
  return state
 }
 function step(state,input,dt){
-  let {turn,yawRate,speed,throttle,brakePressure,slip=0,lock=0,hold=0}=state
+  let {turn,yawRate,speed,throttle,brakePressure,slip=0,lock=0,hold=0,wheelspin=0}=state
   const {accel,steer,grade=0,grip=.99,braking=false,handbrake=false}=input
   const grass=Number(input.off||0),loose=Number(input.gravel||0)
   const v=Math.abs(speed),friction=9.81*grip
   const approach=(v,t,rate)=>lerp(v,t,1-Math.exp(-rate*dt))
   const limit=steeringLimit(v),fast=handbrake?0:smooth((v-11)/13)*(1-lock)
   turn=rack(turn,limit,steer,dt,(input.sensitivity??1)*(handbrake?1.7:1),input.analog??false,fast,v,lock)
+  // De voorrem houdt de auto vast terwijl de achterwielen doorslaan.
+  // Eerst afremmen bij achteruitrijden. De handrem heeft altijd voorrang.
+  const burnout=input.burnout&&!handbrake&&speed>=0
+  wheelspin=approach(wheelspin,burnout?1:0,burnout?8:14)
+  if(wheelspin<.001||handbrake)wheelspin=0
   const opposite=accel*speed<0
   if(!accel||accel*speed>0)hold=0
   if(opposite)hold=.23
   else if(!speed)hold=Math.max(0,hold-dt)
-  const brake=Math.max(Number(braking),opposite?Math.abs(accel):0)
+  if(burnout)hold=.23
+  else if(wheelspin&&accel>0)hold=0
+  const brake=burnout?.4:Math.max(Number(braking||!!input.burnout),opposite?Math.abs(accel):0)
   lock=approach(lock,handbrake?1:0,handbrake?16:10.5)
   if(lock<.001)lock=0
   throttle=approach(throttle,brake||hold||handbrake?0:accel,brake||handbrake?35:7.6)
@@ -151,11 +158,11 @@ function step(state,input,dt){
 
   const used=clamp((Math.abs(push)+brakePressure*10)/friction,0,1)
   const highSpeed=smooth((v-16)/12)
-  ;({slip,yawRate}=corner(speed,turn,slip,yawRate,grip*(1+(.54+.16*highSpeed)*assist),used,lock,grass,loose,dt))
+  ;({slip,yawRate}=corner(speed,turn,slip,yawRate,grip*(1+(.54+.16*highSpeed)*assist),used,Math.max(lock,wheelspin),grass,loose,dt))
   // Ease off steering assistance during a slide. Keep parking geometry intact.
-  if(!handbrake&&(!steer||steer*yawRate<0)){
+  if(!handbrake&&!burnout&&(!steer||steer*yawRate<0)){
    const ease=Math.exp(-dt*9*smooth((v-4)/8)*(1-lock)*(1-grass*.6-loose*.35))
    yawRate*=ease;slip*=Math.sqrt(ease)
   }
-  return {turn,yawRate,speed,throttle,brakePressure,slip,lock,hold}
+  return {turn,yawRate,speed,throttle,brakePressure,slip,lock,hold,wheelspin}
 }

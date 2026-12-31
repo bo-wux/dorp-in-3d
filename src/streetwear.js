@@ -62,25 +62,28 @@ export function outfit(mesh,id){
  }
  g.setAttribute('handMask',new T.BufferAttribute(mask,1))
  const tint={milan:0xc42424,finn:0x167c68,joep:0x2847a3}[id]
- mat.customProgramCacheKey=()=> 'outfit-'+id
+ // Deel de shader tussen voorbijgangers. Kleur en strepen zijn eigenschappen
+ // van het materiaal en hoeven geen nieuw programma te laten compileren.
+ mat.customProgramCacheKey=()=> 'outfit'
  mat.onBeforeCompile=shader=>{
   shader.uniforms.jacket={value:new T.Color(tint||0xffffff)}
+  shader.uniforms.jacketStyle={value:id==='milan'?2:tint?1:0}
   shader.vertexShader='attribute float handMask; varying vec2 garment; varying vec3 kleren;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    garment=vec2(handMask,position.y); kleren=position;
   `)
-  shader.fragmentShader=plooien+complexion+'varying vec3 kleren; uniform vec3 jacket; varying vec2 garment;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader=plooien+complexion+'varying vec3 kleren; uniform vec3 jacket; uniform float jacketStyle; varying vec2 garment;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
    vec3 cloth=diffuseColor.rgb;
    float exposed=smoothstep(.12,.62,garment.x)*smoothstep(.001,.022,cloth.r-cloth.b);
    float tone=dot(cloth,vec3(.35,.5,.15));
    vec3 dyed=cloth;
-   ${tint?`
+   if(jacketStyle>.5){
     float upper=smoothstep(-.09,.025,garment.y);
     vec3 fabric=jacket;
-    ${id==='milan'?'if(abs(garment.y-.368)<.034||abs(garment.y-.44)<.009)fabric=vec3(.96,.91,.81);':''}
+    if(jacketStyle>1.5&&(abs(garment.y-.368)<.034||abs(garment.y-.44)<.009))fabric=vec3(.96,.91,.81);
     dyed=mix(cloth*.50,fabric*min(1.7,.09+pow(tone,.69)*2.6),upper);
-   `:''}
+   }
    diffuseColor.rgb=mix(dyed*plooi(kleren),lightSkin(cloth),exposed);
   `)
  }

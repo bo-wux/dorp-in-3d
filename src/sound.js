@@ -62,14 +62,14 @@ export function soundscape(){
   toggle.textContent=muted?'Geluid aan':'Geluid uit'
   if(ctx)master.gain.setTargetAtTime(muted?0:.46,ctx.currentTime,.04)
  }
- function update(v,gravel,wet,slide=0,regen=0,binnen=false){
+ function update(v,gravel,wet,slide=0,regen=0,binnen=false,wheelspin=0){
   if(!ctx)return
   let t=ctx.currentTime
   bui.gain.setTargetAtTime(regen*(binnen?.072:.102)*(.91+.074*Math.sin(.82*t)+.06*Math.sin(1.63*t)),t,.34)
   ruis.frequency.setTargetAtTime(binnen?1180:3700+360*Math.sin(t*.96),t,.18)
-  skid.gain.setTargetAtTime(Math.min(.64,v*.047)*slide*(gravel?.4:1),t,.064)
-  motor.frequency.setTargetAtTime(82+v*11,t,.05)
-  hum.gain.setTargetAtTime(Math.min(.037,v*.003),t,.08)
+  skid.gain.setTargetAtTime(Math.max(Math.min(.64,v*.047)*slide,.46*wheelspin)*(gravel?.4:1),t,.064)
+  motor.frequency.setTargetAtTime(82+Math.max(v,22*wheelspin)*11,t,.05)
+  hum.gain.setTargetAtTime(Math.min(.037,(v+22*wheelspin)*.003),t,.08)
   wind.gain.setTargetAtTime(.041+.013*Math.sin(t*.51)+Math.min(.46,v*.013),t,.25)
   filter.frequency.setTargetAtTime((gravel?950:420)+v*14+wet*680,t,.12)
   const modulation=gravel?.86+.19*Math.sin(t*37)+.15*Math.sin(t*26):1

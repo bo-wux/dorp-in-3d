@@ -87,7 +87,7 @@ function lak(scene,i,assen,banden){
    #endif
    mat2 draai(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
    void band(inout vec3 p){
-    p.yz=draai(stand.x)*p.yz;
+    p.yz=draai(stand.x+(onderdeel.y>1.5?stand.z:0.))*p.yz;
     if(onderdeel.y<1.5)p.zx=draai(stand.y)*p.zx;
    }
   `+s.vertexShader.replace('#include <beginnormal_vertex>',`

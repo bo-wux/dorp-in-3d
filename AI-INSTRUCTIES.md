@@ -355,7 +355,7 @@ Vraag pas daarna om de losse details.
 
 > Meet [route] vanaf een koude start en herhaal de rit met dezelfde camera. Noteer apparaat, resolutie, tijd tot de eerste bestuurbare auto, beeldtijd en zichtbare haperingen. Vergelijk solo met twee spelers. Kies één oorzaak en test één wijziging in een proefkopie. Controleer na afloop ook gebouwen in de verte, de terugrit en de bediening op een klein scherm.
 
-**21 · Een bestaand dorp naar engine 1.2.1 overzetten**
+**21 · Een bestaand dorp naar engine 1.2.2 overzetten**
 
 > Lees START.md en vergelijk mijn map met de nieuwe release. Werk in een tweede map. Inventariseer kaart, stijlen, bronwijzigingen, modellen en menu’s. Valideer een kopie van mijn bouwlaag vóór de import. Zet handwerk gericht over, zonder oude bundel of beheersleutel. Test rijden, uitstappen, kaartzoom en een exact adres in beheer. Controleer met twee testspelers de naamfilter, Naam wijzigen, Meespelen en opnieuw verbinden. Probeer Automatisch en Ultra en controleer of je na beeldherstel verder kunt. Bewaar de oude map als herstelpunt. Rapporteer conflicten, verschillen en overgeslagen tests.
 

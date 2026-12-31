@@ -184,7 +184,7 @@ export async function taycan({paint:color=0x5e899a,sport=false,remote=false}={})
   }
   m.daylight.color.set(on?0xe9f3ff:0xccdfef).multiplyScalar(on?4.8:1)
   m.blade.color.set(0xfb0d1d).multiplyScalar(braking?3.6:on?1.55:1)
- },update(d,angle,brake,contact,ax,ay,dt,lock=0,slip=0,yawRate=0,indicated=d/dt){
+ },update(d,angle,brake,contact,ax,ay,dt,lock=0,slip=0,yawRate=0,indicated=d/dt,wheelspin=0){
   if(!remote)speedometer(indicated)
   steer.rotation.z=steeringWheel(angle)
   axles.forEach(({wheel,hub,front},i)=>{
@@ -194,6 +194,7 @@ export async function taycan({paint:color=0x5e899a,sport=false,remote=false}={})
    const forward=d*Math.cos(slip)+yawRate*dt*hub.position.x
    const lateral=d*Math.sin(slip)-yawRate*dt*hub.position.z
    wheel.rotation.x-=(forward*Math.cos(hub.rotation.y)+lateral*Math.sin(hub.rotation.y))*(front?1:1-lock)/.37409
+   if(!front)wheel.rotation.x-=wheelspin*22*dt/.37409
   })
   braking=high.visible=brake
   pitchRate+=((clamp(ax,-10,8)*.00255-pitch)*172-18*pitchRate)*dt

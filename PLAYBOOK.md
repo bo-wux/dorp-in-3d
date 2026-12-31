@@ -2,9 +2,14 @@
 
 **Welke bestanden heb je?** In de spelversie op GitHub en in de engine-zip begin je met [START.md](START.md). De oude voorbeelden met `demo/` en `referentie/` horen bij de losse 3D-starterskit. Voorbeelden met `bouwronde.mjs`, kaartvakken en bestaande woningdossiers beschrijven het oorspronkelijke spel. Gebruik in de engine `tools/buurt.py`, de werklijst en het beheerportaal.
 
-## Engine 1.2.1 · Een bestaande wereld bijwerken
+## Engine 1.2.2 · Een bestaande wereld bijwerken
 
-**Nieuw in 1.2.1**
+**Nieuw in 1.2.2**
+
+- Houd W en S tegelijk ingedrukt voor een burn-out. Laat S los om weg te rijden. De handrem heeft voorrang. De rook en de draaiende achterwielen zie je op je eigen scherm.
+- Vijf kledingvarianten delen één grafisch programma. Dat scheelt werk wanneer een ander personage voor het eerst in beeld komt. Kleuren en strepen blijven per personage ingesteld.
+
+**Sinds 1.2.1**
 
 - Bij multiplayer bewegen de andere auto's en voetgangers ook tussen twee berichten door. De server stuurt de spelerslijst opnieuw als iemand erbij komt of vertrekt. Na een onderbreking vraagt het spel alle posities en profielen opnieuw op.
 - Bij een trage beeldwissel controleert het spel de beweging van de auto in stappen van maximaal 12 milliseconden. Krijg je dezelfde botsing meermaals door, dan remt het spel je één keer af.
