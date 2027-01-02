@@ -18,9 +18,16 @@ assert.deepEqual(maten,[1000,850])
 for(const v of [25,72,-30])meet(60,v)
 assert.deepEqual(maten,[1000,850])
 meet(60,24)
-assert.deepEqual(maten,[1000,850,950])
+assert.deepEqual(maten,[1000,850,1000])
+// Bij een tweede terugval herstelt het beeld rustiger.
+meet(20,0);meet(60,0)
+assert.deepEqual(maten,[1000,850,1000,850,950])
+// Ook bij aanhoudende traagheid blijft 65% van de resolutie over.
+for(let i=0;i<5;i++)meet(20,0)
+assert.equal(maten.at(-1),650)
+maten.length=0
 keuze.value='hoog'
 keuze.onchange()
 meet(20,60)
-assert.deepEqual(maten,[1000,850,950,1000])
+assert.deepEqual(maten,[1000])
 console.log('Automatische schaal bij hoge en lage snelheid en vaste keuze Hoog OK')

@@ -6,7 +6,7 @@ import * as T from 'three'
 import {drive,motoren} from '../motion.mjs'
 import {autokeuzes,lakkleuren} from '../autobotsing.mjs'
 import {spelersauto} from './spelersauto.js'
-import {naamFout} from '../naamfilter.mjs'
+import {chatFout,naamFout} from '../naamfilter.mjs'
 import {spelverzoek} from './spelverzoek.js'
 import {aanmeldpoging} from './aanmeldpoging.js'
 import {beeld} from './beeld.js'
@@ -233,7 +233,7 @@ export function speel({scene,camera,renderer,orbit,d,segmenten,centrum,span,poly
   if(k==='KeyH')sound.horn()
   if(k==='KeyC'&&lopen)speler.crouch()
   if(k==='KeyV'){if(lopen)speler.change();else zicht=(zicht+1)%3}
-  if(k==='Enter'&&online){keys.clear();chat=prompt('Bericht voor nabije spelers (max. 120 tekens)')?.slice(0,120)}
+  if(k==='Enter'&&online){keys.clear();chat=prompt('Bericht voor nabije spelers (max. 120 tekens)')?.slice(0,120);const fout=chat&&chatFout(chat);if(fout){chat=null;alert(fout)}}
  })
  window.addEventListener('keyup',e=>keys.delete(e.code))
  window.addEventListener('blur',()=>keys.clear())

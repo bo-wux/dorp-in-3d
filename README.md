@@ -8,7 +8,13 @@ Bouw je eigen straat met openbare Nederlandse kaartgegevens en rijd er in je bro
 
 *Een rit in versie 1.2.0 op een fictieve testkaart. De voorbeeldstraat en de uitgewerkte kaart van Langenboom zitten niet in de download.*
 
-## Nieuw in 1.2.3
+## Nieuw in 1.2.4
+
+Bij **Automatisch** blijft het beeld scherper. Een trage computer houdt minstens 65% van de resolutie over, eerder was dat 55%. Na de eerste terugval, bijvoorbeeld tijdens het laden, herstelt het beeld twee keer zo snel. Test dit met `node tools/beeld-test.mjs`.
+
+De nabijheidschat weigert scheldwoorden, ook met cijfers of losse letters. Je ziet dan een melding en het bericht wordt niet verstuurd. Het naamfilter herkent meer schrijfwijzen. Test beide met `node tools/naamfilter-test.mjs`.
+
+## Sinds 1.2.3
 
 Bij **Automatisch** wacht de engine met het verhogen van de resolutie tot je langzamer rijdt dan 90 km/u. Bij een lage beeldsnelheid kan de resolutie ook tijdens een snelle rit omlaag. Test dit met `node tools/beeld-test.mjs`.
 

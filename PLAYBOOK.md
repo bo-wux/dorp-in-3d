@@ -2,9 +2,14 @@
 
 **Welke bestanden heb je?** In de spelversie op GitHub en in de engine-zip begin je met [START.md](START.md). De oude voorbeelden met `demo/` en `referentie/` horen bij de losse 3D-starterskit. Voorbeelden met `bouwronde.mjs`, kaartvakken en bestaande woningdossiers beschrijven het oorspronkelijke spel. Gebruik in de engine `tools/buurt.py`, de werklijst en het beheerportaal.
 
-## Engine 1.2.3 · Een bestaande wereld bijwerken
+## Engine 1.2.4 · Een bestaande wereld bijwerken
 
-**Nieuw in 1.2.3**
+**Nieuw in 1.2.4**
+
+- Automatisch houdt bij een trage computer minstens 65% van de resolutie over. Dat was 55%. Na de eerste terugval herstelt het beeld twee keer zo snel.
+- De nabijheidschat weigert scheldwoorden, ook met cijfers of losse letters. De afzender krijgt een melding. Het naamfilter herkent meer schrijfwijzen.
+
+**Sinds 1.2.3**
 
 - Automatisch verhoogt de resolutie pas weer onder 90 km/u. Bij aanhoudend lage beeldsnelheid blijft terugschakelen mogelijk.
 - Stuur met A of D tijdens een burn-out om een kleine cirkel te rijden. Laat S los om de cirkel te vergroten.

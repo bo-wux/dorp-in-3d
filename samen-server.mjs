@@ -1,4 +1,5 @@
 import {bankAfstand,bankplekken,chatAfstand,instapAfstand,passagiers,spreekafstand,zitplek,laagsteWorp} from './samenspel.mjs'
+import {chatFout} from './naamfilter.mjs'
 
 // Tijdelijke gegevens blijven buiten de publieke spelerobjecten en bewegingshistorie.
 export function maakSamenspel(sessions,registreerChat){
@@ -36,8 +37,10 @@ export function maakSamenspel(sessions,registreerChat){
    const tekst=actie.chat.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim()
    if(tekst&&tekst.length<=120){
     info.chat=now+650
-    registreerChat?.(p,tekst,now)
-    rond(p,{tekst},chatAfstand,now)
+    if(!chatFout(tekst)){
+     registreerChat?.(p,tekst,now)
+     rond(p,{tekst},chatAfstand,now)
+    }
    }
   }
   const worp=actie?.worp

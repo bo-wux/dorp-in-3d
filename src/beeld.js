@@ -1,7 +1,7 @@
 // Automatisch begint scherp. Verander de schaal pas na aanhoudend lage of hoge fps.
 export function beeld(renderer,camera,keuze){
  const canvas=renderer.domElement
- let schaal=1,tijd=0,frames=0
+ let schaal=1,tijd=0,frames=0,keren=0
  try{keuze.value=localStorage.getItem('dorp-beeld')||'auto'}catch{}
  if(!keuze.value)keuze.value='auto'
  function resize(){
@@ -17,7 +17,7 @@ export function beeld(renderer,camera,keuze){
  }
  keuze.onchange=()=>{
   try{localStorage.setItem('dorp-beeld',keuze.value)}catch{}
-  schaal=1;resize()
+  schaal=1;keren=0;resize()
  }
  window.addEventListener('resize',resize)
  canvas.addEventListener('webglcontextrestored',resize)
@@ -28,9 +28,13 @@ export function beeld(renderer,camera,keuze){
   if(tijd<4)return
   const fps=frames/tijd,oud=schaal
   tijd=frames=0
-  if(fps<30)schaal=Math.max(.55,schaal-.15)
+  if(fps<30){
+   if(schaal===1)keren++
+   schaal=Math.max(.65,schaal-.15)
+  }
   // Stel het opschalen van de tekenbuffer uit tot onder 90 km/u.
-  else if(fps>52&&Math.abs(snelheid)<25)schaal=Math.min(1,schaal+.1)
+  // Na de eerste terugval, vaak door het laden, herstelt het beeld sneller.
+  else if(fps>52&&Math.abs(snelheid)<25)schaal=Math.min(1,schaal+(keren<2?.2:.1))
   if(oud!==schaal)resize()
  }
 }
